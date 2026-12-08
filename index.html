@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gerador de BO Rodoviário — Versão Completa (v10)</title>
+  <title>Gerador de BO Rodoviário — Versão Completa (v11)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -535,18 +535,49 @@
   <div class="container">
     <header class="header">
       <div>
-        <h1>Gerador de BO Rodoviário — Versão Completa (v10)</h1>
+        <h1>Gerador de BO Rodoviário — Versão Completa (v11)</h1>
         <p>Com atalhos da região, ditado por voz e download offline para celular.</p>
         <span id="saveStatus" class="save-badge">Salvamento automático ativo</span>
       </div>
       <div class="header-actions">
         <button type="button" id="btnModoEscuro" class="btn-dark-toggle">Modo Escuro</button>
-        <button type="button" id="btnBaixarApp" class="btn-dark-toggle">Baixar App (.HTML)</button>
+        <button type="button" id="btnBaixarApp" class="btn-dark-toggle">Baixar index.html</button>
+        <button type="button" id="btnBaixarSw" class="btn-dark-toggle">Baixar sw.js (Offline)</button>
+        <button type="button" id="btnCompartilharPadrao" class="btn-dark-toggle">Compartilhar Padrão</button>
         <button type="button" id="btnSalvarPadrao" class="btn-save">Salvar Padrão da Base</button>
       </div>
     </header>
 
     <main class="content">
+      <div class="section-card">
+        <div class="section-title">
+          <span>Perfis de Ocorrência Pronta (1 toque para configurar os blocos)</span>
+        </div>
+        <div class="chips-row" style="margin-top: 0;">
+          <button type="button" class="chip-btn perfil-btn" data-perfil="COLISAO_VITIMA">Colisão c/ Vítima</button>
+          <button type="button" class="chip-btn perfil-btn" data-perfil="AUTOLESAO">Autolesão / Liberação</button>
+          <button type="button" class="chip-btn perfil-btn" data-perfil="FATAL">Sinistro Fatal (Preservação)</button>
+          <button type="button" class="chip-btn perfil-btn" data-perfil="SEM_VITIMA">Sem Vítima (Simples)</button>
+        </div>
+      </div>
+
+      <div id="modalPadrao" class="section-card hidden">
+        <div class="section-title">
+          <span>Compartilhar ou Importar Padrão da Base</span>
+          <button type="button" id="btnFecharModalPadrao" class="btn-remove">Fechar</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="padraoJsonBox">Código do seu padrão (copie para enviar a um colega, ou cole o de alguém e clique em Importar)</label>
+            <textarea id="padraoJsonBox" placeholder="Clique em 'Gerar Código do Meu Padrão' ou cole um código recebido aqui..."></textarea>
+          </div>
+        </div>
+        <div class="actions" style="margin-bottom: 0; margin-top: 10px;">
+          <button type="button" id="btnExportarPadrao" class="btn-copy">Gerar e Copiar Meu Padrão</button>
+          <button type="button" id="btnImportarPadrao" class="btn-primary">Importar Padrão Colado</button>
+        </div>
+      </div>
+
       <form id="boForm">
         <!-- Bloco 1: Acionamento, Equipe e Local -->
         <div class="section-card">
@@ -1030,7 +1061,7 @@
       const blob = new Blob([htmlCompleto], { type: 'text/html;charset=utf-8' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = 'Gerador_BO_Rodoviario.html';
+      link.download = 'index.html';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -1354,6 +1385,11 @@
         const chaveSalva = localStorage.getItem(GEMINI_KEY);
         if (chaveSalva) geminiApiKeyInput.value = chaveSalva;
       } catch (e) {}
+      if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
+        try {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        } catch (e) {}
+      }
       renderizarHistorico();
       } catch (e) {}
     }
@@ -1960,6 +1996,138 @@
         btnRevisarIA.disabled = false;
         btnRevisarIA.textContent = textoBotaoOriginal;
       }
+    });
+
+    document.getElementById('btnBaixarSw').addEventListener('click', () => {
+      const swCode = [
+        "const CACHE_NAME = 'bo-pmrv-cache-v11';",
+        "const ASSETS = ['./', './index.html'];",
+        "self.addEventListener('install', (e) => {",
+        "  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));",
+        "  self.skipWaiting();",
+        "});",
+        "self.addEventListener('activate', (e) => {",
+        "  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));",
+        "  self.clients.claim();",
+        "});",
+        "self.addEventListener('fetch', (e) => {",
+        "  if (e.request.method !== 'GET') return;",
+        "  e.respondWith(caches.match(e.request).then((cached) => cached || fetch(e.request)));",
+        "});"
+      ].join('\n');
+      const blob = new Blob([swCode], { type: 'application/javascript;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'sw.js';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+      mostrarAviso('Arquivo sw.js baixado! Suba junto com o index.html no GitHub.');
+    });
+
+    const modalPadrao = document.getElementById('modalPadrao');
+    const padraoJsonBox = document.getElementById('padraoJsonBox');
+
+    document.getElementById('btnCompartilharPadrao').addEventListener('click', () => {
+      modalPadrao.classList.toggle('hidden');
+    });
+
+    document.getElementById('btnFecharModalPadrao').addEventListener('click', () => {
+      modalPadrao.classList.add('hidden');
+    });
+
+    document.getElementById('btnExportarPadrao').addEventListener('click', () => {
+      const dadosPadrao = {
+        baseOperacional: document.getElementById('baseOperacional').value.trim(),
+        equipeViatura: document.getElementById('equipeViatura').value.trim(),
+        etilAparelho: document.getElementById('etilAparelho').value.trim(),
+        etilSerie: document.getElementById('etilSerie').value.trim(),
+        apoioConc: document.getElementById('apoioConc').value.trim()
+      };
+      const jsonStr = JSON.stringify(dadosPadrao);
+      padraoJsonBox.value = jsonStr;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(jsonStr)
+          .then(() => mostrarAviso('Código do padrão copiado! Envie para o colega.'))
+          .catch(() => mostrarAviso('Código gerado abaixo! Copie manualmente.'));
+      } else {
+        mostrarAviso('Código gerado abaixo! Copie manualmente.');
+      }
+    });
+
+    document.getElementById('btnImportarPadrao').addEventListener('click', () => {
+      const texto = padraoJsonBox.value.trim();
+      if (!texto) {
+        mostrarAviso('Cole o código do padrão antes de importar.');
+        return;
+      }
+      try {
+        const dados = JSON.parse(texto);
+        if (dados.baseOperacional !== undefined) document.getElementById('baseOperacional').value = dados.baseOperacional;
+        if (dados.equipeViatura !== undefined) document.getElementById('equipeViatura').value = dados.equipeViatura;
+        if (dados.etilAparelho !== undefined) document.getElementById('etilAparelho').value = dados.etilAparelho;
+        if (dados.etilSerie !== undefined) document.getElementById('etilSerie').value = dados.etilSerie;
+        if (dados.apoioConc !== undefined) document.getElementById('apoioConc').value = dados.apoioConc;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+        salvarRascunho();
+        modalPadrao.classList.add('hidden');
+        mostrarAviso('Padrão da base importado e salvo!');
+      } catch (e) {
+        mostrarAviso('Código inválido. Verifique se copiou tudo certo.');
+      }
+    });
+
+    document.querySelectorAll('.perfil-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.perfil;
+        if (p === 'COLISAO_VITIMA') {
+          document.getElementById('comVitima').value = 'COM VÍTIMA';
+          tipoSelect.value = 'COLISÃO TRASEIRA';
+          document.getElementById('toggleMorteEvidente').checked = false;
+          toggleEtilometro.checked = true;
+          toggleR19.checked = true;
+          toggleDestino.checked = true;
+          destinoTipo.value = 'PATIO';
+          toggleApoios.checked = true;
+          togglePolicia.checked = true;
+          periciaStatus.value = 'ACIONADA';
+        } else if (p === 'AUTOLESAO') {
+          document.getElementById('comVitima').value = 'COM VÍTIMA';
+          tipoSelect.value = 'AUTO LESÃO SEGUIDA DE TOMBAMENTO';
+          document.getElementById('toggleMorteEvidente').checked = false;
+          toggleEtilometro.checked = true;
+          toggleR19.checked = false;
+          toggleDestino.checked = true;
+          destinoTipo.value = 'LIBERADO';
+          toggleApoios.checked = true;
+          togglePolicia.checked = true;
+          periciaStatus.value = 'RECUSADA';
+        } else if (p === 'FATAL') {
+          document.getElementById('comVitima').value = 'COM VÍTIMA FATAL';
+          tipoSelect.value = 'ATROPELAMENTO DE PEDESTRE';
+          document.getElementById('toggleMorteEvidente').checked = true;
+          toggleEtilometro.checked = true;
+          toggleR19.checked = false;
+          toggleDestino.checked = true;
+          destinoTipo.value = 'LIBERADO';
+          toggleApoios.checked = true;
+          togglePolicia.checked = true;
+          periciaStatus.value = 'ACIONADA';
+        } else if (p === 'SEM_VITIMA') {
+          document.getElementById('comVitima').value = 'SEM VÍTIMA';
+          tipoSelect.value = 'COLISÃO TRASEIRA';
+          document.getElementById('toggleMorteEvidente').checked = false;
+          toggleEtilometro.checked = true;
+          toggleR19.checked = true;
+          toggleDestino.checked = false;
+          toggleApoios.checked = true;
+          togglePolicia.checked = false;
+        }
+        atualizarVisibilidade();
+        salvarRascunho();
+        mostrarAviso(`Perfil "${btn.textContent}" aplicado!`);
+      });
     });
 
     function copiarFallback() {
