@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gerador de BO Rodoviário — Versão Completa (v11)</title>
+  <meta name="theme-color" content="#1e293b">
+  <link rel="manifest" href="manifest.json">
+  <title>Gerador de BOe / RAPM Rodoviário (v12)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -26,7 +28,7 @@
     }
 
     .container {
-      max-width: 860px;
+      max-width: 880px;
       margin: 0 auto;
       background: #ffffff;
       border-radius: 12px;
@@ -227,9 +229,9 @@
       background: #e2e8f0;
       color: #1e293b;
       border: 1px solid #cbd5e1;
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.77rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -278,6 +280,16 @@
 
     body.dark .item-card-header {
       color: #60a5fa;
+    }
+
+    .sub-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    body.dark .sub-box {
+      border-top-color: #475569;
     }
 
     .hidden {
@@ -349,8 +361,8 @@
     .btn-dark-toggle {
       background: #334155;
       color: #f8fafc;
-      font-size: 0.82rem;
-      padding: 8px 13px;
+      font-size: 0.81rem;
+      padding: 8px 12px;
       border: 1px solid #475569;
     }
 
@@ -458,7 +470,7 @@
 
     #boOutput {
       background: #ffffff;
-      min-height: 320px;
+      min-height: 340px;
       font-family: "Courier New", Courier, monospace;
       font-size: 0.84rem;
       line-height: 1.5;
@@ -535,20 +547,22 @@
   <div class="container">
     <header class="header">
       <div>
-        <h1>Gerador de BO Rodoviário — Versão Completa (v11)</h1>
-        <p>Com atalhos da região, ditado por voz e download offline para celular.</p>
+        <h1>Gerador de BOe / RAPM Rodoviário (v12)</h1>
+        <p>Padrão oficial Art. 144 CF/88, módulos especiais, PWA instalável e IA.</p>
         <span id="saveStatus" class="save-badge">Salvamento automático ativo</span>
       </div>
       <div class="header-actions">
         <button type="button" id="btnModoEscuro" class="btn-dark-toggle">Modo Escuro</button>
         <button type="button" id="btnBaixarApp" class="btn-dark-toggle">Baixar index.html</button>
-        <button type="button" id="btnBaixarSw" class="btn-dark-toggle">Baixar sw.js (Offline)</button>
+        <button type="button" id="btnBaixarSw" class="btn-dark-toggle">Baixar sw.js</button>
+        <button type="button" id="btnBaixarManifest" class="btn-dark-toggle">Baixar manifest.json</button>
         <button type="button" id="btnCompartilharPadrao" class="btn-dark-toggle">Compartilhar Padrão</button>
         <button type="button" id="btnSalvarPadrao" class="btn-save">Salvar Padrão da Base</button>
       </div>
     </header>
 
     <main class="content">
+      <!-- Perfis de Ocorrência Pronta -->
       <div class="section-card">
         <div class="section-title">
           <span>Perfis de Ocorrência Pronta (1 toque para configurar os blocos)</span>
@@ -558,9 +572,11 @@
           <button type="button" class="chip-btn perfil-btn" data-perfil="AUTOLESAO">Autolesão / Liberação</button>
           <button type="button" class="chip-btn perfil-btn" data-perfil="FATAL">Sinistro Fatal (Preservação)</button>
           <button type="button" class="chip-btn perfil-btn" data-perfil="SEM_VITIMA">Sem Vítima (Simples)</button>
+          <button type="button" class="chip-btn perfil-btn" data-perfil="EMBRIAGUEZ">Prisão Art. 306 CTB</button>
         </div>
       </div>
 
+      <!-- Modal Compartilhar / Importar Padrão -->
       <div id="modalPadrao" class="section-card hidden">
         <div class="section-title">
           <span>Compartilhar ou Importar Padrão da Base</span>
@@ -569,7 +585,7 @@
         <div class="form-grid">
           <div class="form-group full">
             <label for="padraoJsonBox">Código do seu padrão (copie para enviar a um colega, ou cole o de alguém e clique em Importar)</label>
-            <textarea id="padraoJsonBox" placeholder="Clique em 'Gerar Código do Meu Padrão' ou cole um código recebido aqui..."></textarea>
+            <textarea id="padraoJsonBox" placeholder="Clique em 'Gerar e Copiar Meu Padrão' ou cole um código recebido aqui..."></textarea>
           </div>
         </div>
         <div class="actions" style="margin-bottom: 0; margin-top: 10px;">
@@ -579,36 +595,48 @@
       </div>
 
       <form id="boForm">
-        <!-- Bloco 1: Acionamento, Equipe e Local -->
+        <!-- Bloco 1: Abertura, Equipe e Local -->
         <div class="section-card">
           <div class="section-title">
-            <span>1. Acionamento, Equipe e Local</span>
+            <span>1. Equipe, Acionamento e Local (RAPM)</span>
             <button type="button" id="btnAgora" class="btn-add">Usar Data/Hora Agora</button>
           </div>
           <div class="form-grid">
+            <div class="form-group full">
+              <label class="toggle-label">
+                <input type="checkbox" id="toggleAberturaLegal" checked>
+                Incluir abertura legal padrão (Art. 144 CF/88 c/c Art. 1º, § 5º do CTB)
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="equipeViatura">Equipe (Posto/Grad, RE e Nome)</label>
+              <input type="text" id="equipeViatura" placeholder="Ex: CB PM 000000-0 FULANO E SD PM 000000-1 BELTRANO">
+            </div>
+
+            <div class="form-group">
+              <label for="viaturaPrefixo">Prefixo da Viatura</label>
+              <input type="text" id="viaturaPrefixo" placeholder="Ex: R-04412">
+            </div>
+
             <div class="form-group">
               <label for="dataFato">Data do fato</label>
               <input type="date" id="dataFato">
             </div>
 
             <div class="form-group">
-              <label for="equipeViatura">Equipe da viatura (opcional)</label>
-              <input type="text" id="equipeViatura" placeholder="Ex: CB PM FULANO E SD PM BELTRANO">
-            </div>
-
-            <div class="form-group">
-              <label for="horaFato">Hora aprox. do fato (opcional)</label>
+              <label for="horaFato">Hora aproximada do acionamento</label>
               <input type="time" id="horaFato">
             </div>
 
             <div class="form-group">
-              <label for="horaChegada">Hora chegada no local (opcional)</label>
-              <input type="time" id="horaChegada">
+              <label for="baseOperacional">Base Operacional / PDR</label>
+              <input type="text" id="baseOperacional" placeholder="Ex: LIMEIRA/SP" required>
             </div>
 
             <div class="form-group">
-              <label for="baseOperacional">Base Operacional / PDR</label>
-              <input type="text" id="baseOperacional" placeholder="Ex: LIMEIRA-SP / PDR 44.0" required>
+              <label for="municipioLocal">Município do sinistro</label>
+              <input type="text" id="municipioLocal" placeholder="Ex: LIMEIRA/SP">
             </div>
 
             <div class="form-group">
@@ -618,17 +646,6 @@
                 <option value="SEM VÍTIMA">SEM VÍTIMA</option>
                 <option value="COM VÍTIMA FATAL">COM VÍTIMA FATAL</option>
               </select>
-            </div>
-
-            <div class="form-group full">
-              <label for="localRodovia">Rodovia, KM e Pista</label>
-              <input type="text" id="localRodovia" placeholder="Ex: RODOVIA ANHANGUERA (SP-330), KM 149+700, SENTIDO SUL" required>
-              <div class="chips-row">
-                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-330 RODOVIA ANHANGUERA, KM , PISTA ">SP-330 Anhanguera</button>
-                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-348 RODOVIA DOS BANDEIRANTES, KM , PISTA ">SP-348 Bandeirantes</button>
-                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-147 RODOVIA DEPUTADO LAÉRCIO CORTE, KM , PISTA ">SP-147 Limeira-Mogi</button>
-                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-304 RODOVIA LUIZ DE QUEIROZ, KM , PISTA ">SP-304 Luiz de Queiroz</button>
-              </div>
             </div>
 
             <div class="form-group">
@@ -656,20 +673,54 @@
               <input type="text" id="tipoOutro" placeholder="Ex: INCÊNDIO EM VEÍCULO">
             </div>
 
-            <div class="form-group">
-              <label for="veiculosResumo">Veículos envolvidos (resumo)</label>
+            <div class="form-group full">
+              <label for="localRodovia">SP, Rodovia, KM e Sentido</label>
+              <input type="text" id="localRodovia" placeholder="Ex: SP-330, RODOVIA ANHANGUERA, KM 149+700, SENTIDO SUL" required>
+              <div class="chips-row">
+                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-330, RODOVIA ANHANGUERA, KM , SENTIDO ">SP-330 Anhanguera</button>
+                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-348, RODOVIA DOS BANDEIRANTES, KM , SENTIDO ">SP-348 Bandeirantes</button>
+                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-147, RODOVIA DEP. LAÉRCIO CORTE, KM , SENTIDO ">SP-147 Limeira-Mogi</button>
+                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-304, RODOVIA LUIZ DE QUEIROZ, KM , SENTIDO ">SP-304 Luiz de Queiroz</button>
+              </div>
+            </div>
+
+            <div class="form-group full">
+              <label for="veiculosResumo">Resumo dos veículos envolvidos</label>
               <input type="text" id="veiculosResumo" placeholder="Ex: UMA MOTOCICLETA E UM CAMINHÃO" required>
             </div>
           </div>
         </div>
 
-        <!-- Bloco 2: Veículos e Dinâmica -->
+        <!-- Bloco 2: Veículos, Dinâmica e Vestígios -->
         <div class="section-card">
           <div class="section-title">
-            <span>2. Veículos e Dinâmica</span>
+            <span>2. Veículos, Dinâmica e Vestígios</span>
             <button type="button" id="btnAddVeiculo" class="btn-add">+ Adicionar Veículo</button>
           </div>
           <div id="veiculosList" class="dynamic-list"></div>
+
+          <div class="form-grid" style="margin-top: 12px;">
+            <div class="form-group full">
+              <label for="vestigiosObras">Vestígios (frenagem, óleo), obras viárias ou RAIA nº (opcional)</label>
+              <textarea id="vestigiosObras" placeholder="Ex: MARCA DE FRENAGEM DE 10M; OBRAS VIÁRIAS DA EMPRESA...; RAIA Nº..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="interdicaoRodovia">Interdição da rodovia</label>
+              <select id="interdicaoRodovia">
+                <option value="NÃO HOUVE INTERDIÇÃO DE RODOVIA.">NÃO HOUVE INTERDIÇÃO</option>
+                <option value="HOUVE INTERDIÇÃO PARCIAL DA RODOVIA.">INTERDIÇÃO PARCIAL</option>
+                <option value="HOUVE INTERDIÇÃO TOTAL DA RODOVIA.">INTERDIÇÃO TOTAL</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="justify-content: flex-end;">
+              <label class="toggle-label">
+                <input type="checkbox" id="toggleCroqui" checked>
+                Croqui elaborado e anexo como imagem (5.1)
+              </label>
+            </div>
+          </div>
         </div>
 
         <!-- Bloco 3: Envolvidos e Vítimas -->
@@ -686,7 +737,7 @@
             </label>
             <div class="form-group full">
               <div class="label-row">
-                <label for="obsExtras">Observações extras (vítima não identificada, objetos/celulares localizados — opcional)</label>
+                <label for="obsExtras">Observações extras (vítima não identificada, objetos, celulares — opcional)</label>
                 <button type="button" id="btnDitarObs" class="btn-mic">Ditar (Voz)</button>
               </div>
               <textarea id="obsExtras" spellcheck="true" lang="pt-BR" placeholder="Ex: PRÓXIMO AO CORPO FOI LOCALIZADO APARELHO CELULAR..."></textarea>
@@ -694,29 +745,24 @@
           </div>
         </div>
 
-        <!-- Bloco 4: Etilômetro e Odômetro -->
+        <!-- Bloco 4: Etilômetro, Inteligência, Tacógrafo e Odômetro -->
         <div class="section-card">
           <div class="section-title">
-            <span>4. Etilômetro e Odômetro</span>
+            <span>4. Etilômetro, Tacógrafo, Odômetro e Consultas</span>
             <label class="toggle-label">
               <input type="checkbox" id="toggleEtilometro" checked>
-              Incluir este bloco
+              Incluir etilômetro
             </label>
           </div>
-          <div id="etilometroBox" class="form-grid">
+          <div id="etilometroBox" class="form-grid" style="margin-bottom: 12px;">
             <div class="form-group">
               <label for="etilCondutor">Condutor submetido</label>
               <input type="text" id="etilCondutor" placeholder="Ex: JOÃO DA SILVA">
             </div>
 
             <div class="form-group">
-              <label for="etilAparelho">Aparelho</label>
-              <input type="text" id="etilAparelho" value="ELEC BAF 300">
-            </div>
-
-            <div class="form-group">
-              <label for="etilSerie">Nº de Série</label>
-              <input type="text" id="etilSerie" placeholder="Ex: 05177">
+              <label for="etilAparelho">Aparelho e Nº Série</label>
+              <input type="text" id="etilAparelho" value="ELEC BAF-300, SÉRIE 05177">
             </div>
 
             <div class="form-group">
@@ -725,17 +771,37 @@
             </div>
 
             <div class="form-group">
-              <label for="etilResultado">Resultado</label>
-              <select id="etilResultado">
-                <option value="NEGATIVO PARA INGESTÃO DE ÁLCOOL (0,00 MG/L)">NEGATIVO (0,00 MG/L)</option>
-                <option value="POSITIVO PARA INGESTÃO DE ÁLCOOL">POSITIVO PARA INGESTÃO DE ÁLCOOL</option>
-                <option value="RECUSA AO TESTE">RECUSA AO TESTE</option>
-              </select>
+              <label for="etilResultado">Resultado (mg/L ou impossibilidade)</label>
+              <input type="text" id="etilResultado" value="0,00 MG/L DE ÁLCOOL POR LITRO DE AR ALVEOLAR (NEGATIVO)">
+              <div class="chips-row">
+                <button type="button" class="chip-btn" data-target="etilResultado" data-value="0,00 MG/L DE ÁLCOOL POR LITRO DE AR ALVEOLAR (NEGATIVO)">0,00 mg/L</button>
+                <button type="button" class="chip-btn" data-target="etilResultado" data-value="RECUSA AO TESTE DO ETILÔMETRO">Recusa</button>
+                <button type="button" class="chip-btn" data-target="etilResultado" data-value="NÃO SUBMETIDO POR TER SIDO SOCORRIDO / SOB CUIDADOS MÉDICOS">Socorrido</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="tacografo">Cronotacógrafo (opcional)</label>
+              <input type="text" id="tacografo" placeholder="Ex: VEÍCULO 1: 80 KM/H / NÃO FOI POSSÍVEL AFERIR DEVIDO...">
             </div>
 
             <div class="form-group">
-              <label for="odometro">Odômetro dos veículos</label>
-              <input type="text" id="odometro" placeholder="Ex: CAMINHÃO 425028; MOTO NÃO POSSÍVEL DEVIDO DANOS.">
+              <label for="odometro">Odômetro dos veículos (opcional)</label>
+              <input type="text" id="odometro" placeholder="Ex: VEÍCULO 01: 425028 KM; VEÍCULO 02: DANIFICADO.">
+            </div>
+
+            <div class="form-group">
+              <label for="infracoesAi">Infrações constatadas / A.I. nº (opcional)</label>
+              <input type="text" id="infracoesAi" placeholder="Ex: VEÍCULO 01: A.I. Nº 000000">
+            </div>
+
+            <div class="form-group" style="justify-content: flex-end;">
+              <label class="toggle-label">
+                <input type="checkbox" id="toggleConsultasPm" checked>
+                Partes/veículos consultados via Inteligência PM
+              </label>
             </div>
           </div>
         </div>
@@ -751,8 +817,8 @@
           </div>
           <div id="r19Box" class="form-grid">
             <div class="form-group full">
-              <label for="r19Km">KM e Pista da Placa R-19</label>
-              <input type="text" id="r19Km" placeholder="Ex: 091+500 PISTA LESTE">
+              <label for="r19Km">KM, SP e Sentido da Placa R-19</label>
+              <input type="text" id="r19Km" placeholder="Ex: KM 091+500 DA SP-330, SENTIDO LESTE">
             </div>
 
             <div class="form-group">
@@ -767,10 +833,10 @@
           </div>
         </div>
 
-        <!-- Bloco 6: Destino do Veículo (Pátio ou Liberado) -->
+        <!-- Bloco 6: Destino do Veículo, Pertences e Carga -->
         <div class="section-card">
           <div class="section-title">
-            <span>6. Destino do Veículo (Pátio / Liberação)</span>
+            <span>6. Destino do Veículo, Pertences e Carga</span>
             <label class="toggle-label">
               <input type="checkbox" id="toggleDestino" checked>
               Incluir este bloco
@@ -780,8 +846,8 @@
             <div class="form-group full">
               <label for="destinoTipo">Tipo de destinação</label>
               <select id="destinoTipo">
-                <option value="PATIO">RECOLHIDO AO PÁTIO (ARV-e / D.E.R)</option>
-                <option value="LIBERADO">LIBERADO NO LOCAL / SOB RESPONSABILIDADE</option>
+                <option value="PATIO">RECOLHIDO AO PÁTIO (ARV / D.E.R)</option>
+                <option value="LIBERADO">PERMANECEU SOB RESPONSABILIDADE / LIBERADO</option>
               </select>
             </div>
 
@@ -793,7 +859,7 @@
                 </div>
                 <div class="form-group full">
                   <label for="patioLocal">Pátio e Município</label>
-                  <input type="text" id="patioLocal" placeholder="Ex: PÁTIO DE APREENSÃO DE VEÍCULOS DE CORDEIRÓPOLIS/SP">
+                  <input type="text" id="patioLocal" placeholder="Ex: PÁTIO DE APREENSÃO DE CORDEIRÓPOLIS/SP">
                   <div class="chips-row">
                     <button type="button" class="chip-btn" data-target="patioLocal" data-value="PÁTIO DE APREENSÃO DE VEÍCULOS DE CORDEIRÓPOLIS/SP">Pátio Cordeirópolis</button>
                     <button type="button" class="chip-btn" data-target="patioLocal" data-value="PÁTIO DE APREENSÃO DE VEÍCULOS DE LIMEIRA/SP">Pátio Limeira</button>
@@ -801,11 +867,11 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label for="patioArve">ARV-e</label>
+                  <label for="patioArve">ARV / ARV-e nº</label>
                   <input type="text" id="patioArve" placeholder="Ex: 10143568">
                 </div>
                 <div class="form-group">
-                  <label for="patioDer">Protocolo D.E.R</label>
+                  <label for="patioDer">Protocolo D.E.R (opcional)</label>
                   <input type="text" id="patioDer" placeholder="Ex: 2026651936">
                 </div>
                 <div class="form-group full">
@@ -816,12 +882,15 @@
             </div>
 
             <div class="form-group full hidden" id="liberadoFields">
-              <div class="form-grid">
-                <div class="form-group full">
-                  <label for="liberadoTexto">Responsável e orientações</label>
-                  <textarea id="liberadoTexto" placeholder="Ex: VEÍCULO FICOU SOB RESPONSABILIDADE DO SR. FULANO DE TAL, CNH/RG 000000, SENDO ORIENTADO QUANTO À RETIRADA/TRANSBORDO."></textarea>
-                </div>
+              <div class="form-group full">
+                <label for="liberadoTexto">Responsável (nome, documento/CNH e orientações)</label>
+                <textarea id="liberadoTexto" placeholder="Ex: VEÍCULO PERMANECEU SOB RESPONSABILIDADE DO SR. FULANO, RG/CNH 000000, ORIENTADO QUANTO À RETIRADA."></textarea>
               </div>
+            </div>
+
+            <div class="form-group full">
+              <label for="pertencesCarga">Pertences ou Nota Fiscal de Carga (opcional — deixe padrão se não houver)</label>
+              <input type="text" id="pertencesCarga" value="NÃO HOUVE PERTENCES A RELACIONAR.">
             </div>
           </div>
         </div>
@@ -829,7 +898,7 @@
         <!-- Bloco 7: Apoios no Local -->
         <div class="section-card">
           <div class="section-title">
-            <span>7. Apoios no Local (PMRv, Bombeiros, Concessionária, USA)</span>
+            <span>7. Apoios no Local (PMRv, Bombeiros, Concessionária/DER, USA)</span>
             <label class="toggle-label">
               <input type="checkbox" id="toggleApoios" checked>
               Incluir este bloco
@@ -837,8 +906,8 @@
           </div>
           <div id="apoiosBox" class="form-grid">
             <div class="form-group full">
-              <label for="apoioPmrv">Viatura(s) PMRv</label>
-              <input type="text" id="apoioPmrv" placeholder="Ex: VIATURA R-04406 (ENCARREGADO E MOTORISTA)">
+              <label for="apoioPmrv">Viatura(s) PMRv em apoio</label>
+              <input type="text" id="apoioPmrv" placeholder="Ex: VIATURA R-04406 (SUBTEN PM E SD PM)">
             </div>
             <div class="form-group">
               <label for="apoioBombeiros">Bombeiros (opcional)</label>
@@ -849,8 +918,8 @@
               <input type="text" id="apoioUsa" placeholder="Ex: USA-1079 COM MÉDICO CRM 000000">
             </div>
             <div class="form-group full">
-              <label for="apoioConc">Concessionária e Evento nº</label>
-              <input type="text" id="apoioConc" placeholder="Ex: INTERVIAS / CCR AUTOBAN — IT-0622, GL-0622, AB-0622 (EVENTO Nº 4182)">
+              <label for="apoioConc">Concessionária / DER (encarregado, viaturas e Evento nº)</label>
+              <input type="text" id="apoioConc" placeholder="Ex: INTERVIAS — IT-0622, GL-0622, AB-0622 (EVENTO Nº 4182)">
               <div class="chips-row">
                 <button type="button" class="chip-btn" data-target="apoioConc" data-value="INTERVIAS — IT-, GL-, AB- (EVENTO Nº )">Intervias</button>
                 <button type="button" class="chip-btn" data-target="apoioConc" data-value="CCR AUTOBAN — IT-, GL-, AB- (EVENTO Nº )">CCR AutoBan</button>
@@ -884,7 +953,7 @@
               <input type="text" id="dpAutoridade" placeholder="Ex: DELEGADO DR. FULANO">
             </div>
             <div class="form-group">
-              <label for="numeroBopc">Nº do BO-PC (opcional)</label>
+              <label for="numeroBopc">Nº do BO-PC / RDO (opcional)</label>
               <input type="text" id="numeroBopc" placeholder="Ex: LW8588-1/2026">
             </div>
             <div class="form-group full">
@@ -901,8 +970,8 @@
                   <input type="text" id="periciaHorario" placeholder="Ex: CHEGADA 07H10MIN">
                 </div>
                 <div class="form-group">
-                  <label for="periciaViatura">Viatura e Equipe da Perícia</label>
-                  <input type="text" id="periciaViatura" placeholder="Ex: VIATURA SPTC-IC S1238, PERITOS">
+                  <label for="periciaViatura">Viatura, Perito e Fotógrafo</label>
+                  <input type="text" id="periciaViatura" placeholder="Ex: VIATURA S-1238, PERITO E FOTÓGRAFO">
                 </div>
                 <div class="form-group full">
                   <label for="periciaLaudo">Nº do Laudo / Protocolo Pericial</label>
@@ -913,9 +982,88 @@
           </div>
         </div>
 
-        <!-- Bloco 9: Encerramento -->
+        <!-- Bloco 9: Módulos Especiais do BOe (Opcional) -->
         <div class="section-card">
-          <div class="section-title">9. Encerramento e Registros Finais</div>
+          <div class="section-title">
+            <span>9. Módulos Especiais (Marque apenas se houver na ocorrência)</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <label class="toggle-label">
+              <input type="checkbox" id="modLocalPrejudicado">
+              Local Prejudicado (Art. 1º da Lei 5.970/73)
+            </label>
+            <div id="boxLocalPrejudicado" class="form-group hidden">
+              <label for="motivoPrejudicado">Motivo que prejudicou o local</label>
+              <input type="text" id="motivoPrejudicado" placeholder="Ex: VEÍCULOS RETIRADOS DA VIA ANTES DA CHEGADA DA EQUIPE PARA DESOBSTRUÇÃO E SEGURANÇA VIÁRIA.">
+            </div>
+
+            <label class="toggle-label">
+              <input type="checkbox" id="modRes057">
+              Resolução SSP 057/2015 (Encaminhamento via e-mail / Dispensa)
+            </label>
+            <div id="boxRes057" class="form-group hidden">
+              <label for="textoRes057">Dados do responsável / parentesco ou quem dispensou</label>
+              <input type="text" id="textoRes057" placeholder="Ex: DADOS FORNECIDOS POR SR(A). FULANO (GRAU DE PARENTESCO).">
+            </div>
+
+            <label class="toggle-label">
+              <input type="checkbox" id="modFlagrante">
+              Prisão em Flagrante (Art. 306 CTB — Embriaguez / Direitos / Algemas)
+            </label>
+            <div id="boxFlagrante" class="sub-box hidden">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="flagranteCondutor">Condutor preso</label>
+                  <input type="text" id="flagranteCondutor" placeholder="Ex: SR. FULANO DE TAL">
+                </div>
+                <div class="form-group">
+                  <label for="flagranteHospital">Hospital / Médico (se houve socorro)</label>
+                  <input type="text" id="flagranteHospital" placeholder="Ex: PS MUNICIPAL, DR. BELTRANO CRM 000000">
+                </div>
+                <div class="form-group full">
+                  <label class="toggle-label">
+                    <input type="checkbox" id="flagranteAlgemas">
+                    Houve resistência / uso de algemas (Súmula Vinculante nº 11 STF)
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <label class="toggle-label">
+              <input type="checkbox" id="modProdutosPerigosos">
+              Produtos Perigosos (ARD / CIV / CIPP / ARTESP / CETESB)
+            </label>
+            <div id="boxProdutosPerigosos" class="sub-box hidden">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="ppCiv">CIV nº e ARD nº</label>
+                  <input type="text" id="ppCiv" placeholder="Ex: CIV Nº 000000 PELO ARD Nº 0000">
+                </div>
+                <div class="form-group">
+                  <label for="ppCipp">CIPP nº e ARD nº</label>
+                  <input type="text" id="ppCipp" placeholder="Ex: CIPP Nº 000000 PELO ARD Nº 0000">
+                </div>
+                <div class="form-group full">
+                  <label for="ppOrgaos">Agentes ARTESP / CETESB / outros órgãos</label>
+                  <input type="text" id="ppOrgaos" placeholder="Ex: ARTESP E EQUIPE DA CETESB (SR. FULANO)">
+                </div>
+              </div>
+            </div>
+
+            <label class="toggle-label">
+              <input type="checkbox" id="modOutrosEspeciais">
+              Outros (Ônibus, Danos ao Patrimônio, Agente Público)
+            </label>
+            <div id="boxOutrosEspeciais" class="form-group hidden">
+              <label for="textoOutrosEspeciais">Detalhes adicionais (linha de ônibus, patrimônio danificado, RE/arma de agente público)</label>
+              <textarea id="textoOutrosEspeciais" placeholder="Ex: ÔNIBUS DA EMPRESA X, LINHA INTERESTADUAL... / DANOS NA DEFENSA METÁLICA..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloco 10: Encerramento -->
+        <div class="section-card">
+          <div class="section-title">10. Encerramento e Registros Finais</div>
           <div class="form-grid">
             <div class="form-group full">
               <label for="numeroPri">Número no Programa Policiamento Rodoviário Inteligente (opcional)</label>
@@ -923,7 +1071,13 @@
             </div>
             <div class="form-group full">
               <label class="toggle-label">
-                <input type="checkbox" id="toggleInstabilidade" checked>
+                <input type="checkbox" id="toggleArt299" checked>
+                Incluir ciência do Artigo 299 do Código Penal Brasileiro
+              </label>
+            </div>
+            <div class="form-group full">
+              <label class="toggle-label">
+                <input type="checkbox" id="toggleInstabilidade">
                 Incluir observação de instabilidade do sistema
               </label>
             </div>
@@ -985,26 +1139,34 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'pmrv_bo_padrao_v8';
-    const DRAFT_KEY = 'pmrv_bo_rascunho_v8';
-    const HISTORY_KEY = 'pmrv_bo_historico_v8';
-    const THEME_KEY = 'pmrv_bo_tema_v8';
-    const GEMINI_KEY = 'pmrv_bo_gemini_key_v10';
+    const STORAGE_KEY = 'pmrv_bo_padrao_v12';
+    const DRAFT_KEY = 'pmrv_bo_rascunho_v12';
+    const HISTORY_KEY = 'pmrv_bo_historico_v12';
+    const THEME_KEY = 'pmrv_bo_tema_v12';
+    const GEMINI_KEY = 'pmrv_bo_gemini_key_v12';
 
     const STATIC_INPUT_IDS = [
-      'dataFato', 'equipeViatura', 'horaFato', 'horaChegada', 'baseOperacional',
-      'comVitima', 'localRodovia', 'tipo', 'tipoOutro', 'veiculosResumo',
-      'obsExtras', 'etilCondutor', 'etilAparelho', 'etilSerie', 'etilTeste',
-      'etilResultado', 'odometro', 'r19Km', 'velLeve', 'velPesado',
+      'equipeViatura', 'viaturaPrefixo', 'dataFato', 'horaFato', 'baseOperacional',
+      'municipioLocal', 'comVitima', 'tipo', 'tipoOutro', 'localRodovia',
+      'veiculosResumo', 'vestigiosObras', 'interdicaoRodovia', 'obsExtras',
+      'etilCondutor', 'etilAparelho', 'etilTeste', 'etilResultado',
+      'tacografo', 'odometro', 'infracoesAi', 'r19Km', 'velLeve', 'velPesado',
       'destinoTipo', 'patioVeiculo', 'patioLocal', 'patioArve', 'patioDer',
-      'patioMotivo', 'liberadoTexto', 'apoioPmrv', 'apoioBombeiros', 'apoioUsa',
-      'apoioConc', 'dpLocal', 'dpAutoridade', 'numeroBopc', 'periciaStatus',
-      'periciaHorario', 'periciaViatura', 'periciaLaudo', 'numeroPri'
+      'patioMotivo', 'liberadoTexto', 'pertencesCarga', 'apoioPmrv',
+      'apoioBombeiros', 'apoioUsa', 'apoioConc', 'dpLocal', 'dpAutoridade',
+      'numeroBopc', 'periciaStatus', 'periciaHorario', 'periciaViatura',
+      'periciaLaudo', 'motivoPrejudicado', 'textoRes057', 'flagranteCondutor',
+      'flagranteHospital', 'ppCiv', 'ppCipp', 'ppOrgaos', 'textoOutrosEspeciais',
+      'numeroPri'
     ];
 
     const STATIC_CHECKBOX_IDS = [
-      'toggleMorteEvidente', 'toggleEtilometro', 'toggleR19', 'toggleDestino',
-      'toggleApoios', 'togglePolicia', 'toggleInstabilidade', 'toggleEraOQueHavia'
+      'toggleAberturaLegal', 'toggleCroqui', 'toggleMorteEvidente',
+      'toggleEtilometro', 'toggleConsultasPm', 'toggleR19', 'toggleDestino',
+      'toggleApoios', 'togglePolicia', 'modLocalPrejudicado', 'modRes057',
+      'modFlagrante', 'flagranteAlgemas', 'modProdutosPerigosos',
+      'modOutrosEspeciais', 'toggleArt299', 'toggleInstabilidade',
+      'toggleEraOQueHavia'
     ];
 
     const form = document.getElementById('boForm');
@@ -1013,6 +1175,8 @@
     const saveStatus = document.getElementById('saveStatus');
     const historyList = document.getElementById('historyList');
     const btnModoEscuro = document.getElementById('btnModoEscuro');
+    const geminiApiKeyInput = document.getElementById('geminiApiKey');
+    const btnRevisarIA = document.getElementById('btnRevisarIA');
 
     const tipoSelect = document.getElementById('tipo');
     const tipoOutroBox = document.getElementById('tipoOutroBox');
@@ -1037,10 +1201,21 @@
     const periciaStatus = document.getElementById('periciaStatus');
     const periciaDetalhesBox = document.getElementById('periciaDetalhesBox');
 
+    const modLocalPrejudicado = document.getElementById('modLocalPrejudicado');
+    const boxLocalPrejudicado = document.getElementById('boxLocalPrejudicado');
+    const modRes057 = document.getElementById('modRes057');
+    const boxRes057 = document.getElementById('boxRes057');
+    const modFlagrante = document.getElementById('modFlagrante');
+    const boxFlagrante = document.getElementById('boxFlagrante');
+    const modProdutosPerigosos = document.getElementById('modProdutosPerigosos');
+    const boxProdutosPerigosos = document.getElementById('boxProdutosPerigosos');
+    const modOutrosEspeciais = document.getElementById('modOutrosEspeciais');
+    const boxOutrosEspeciais = document.getElementById('boxOutrosEspeciais');
+
     function mostrarAviso(mensagem) {
       toast.textContent = mensagem;
       toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2600);
+      setTimeout(() => toast.classList.remove('show'), 2700);
     }
 
     function aplicarTema(escuro) {
@@ -1056,17 +1231,60 @@
       } catch (e) {}
     });
 
-    document.getElementById('btnBaixarApp').addEventListener('click', () => {
-      const htmlCompleto = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-      const blob = new Blob([htmlCompleto], { type: 'text/html;charset=utf-8' });
+    function baixarArquivo(nome, conteudo, mime) {
+      const blob = new Blob([conteudo], { type: mime });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = 'index.html';
+      link.download = nome;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(link.href);
-      mostrarAviso('Aplicativo salvo! Abra o arquivo no navegador do celular.');
+    }
+
+    document.getElementById('btnBaixarApp').addEventListener('click', () => {
+      baixarArquivo('index.html', '<!DOCTYPE html>\n' + document.documentElement.outerHTML, 'text/html;charset=utf-8');
+      mostrarAviso('index.html baixado!');
+    });
+
+    document.getElementById('btnBaixarSw').addEventListener('click', () => {
+      const swCode = [
+        "const CACHE_NAME = 'bo-pmrv-cache-v12';",
+        "const ASSETS = ['./', './index.html', './manifest.json'];",
+        "self.addEventListener('install', (e) => {",
+        "  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));",
+        "  self.skipWaiting();",
+        "});",
+        "self.addEventListener('activate', (e) => {",
+        "  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));",
+        "  self.clients.claim();",
+        "});",
+        "self.addEventListener('fetch', (e) => {",
+        "  if (e.request.method !== 'GET') return;",
+        "  e.respondWith(caches.match(e.request).then((cached) => cached || fetch(e.request)));",
+        "});"
+      ].join('\n');
+      baixarArquivo('sw.js', swCode, 'application/javascript;charset=utf-8');
+      mostrarAviso('sw.js baixado!');
+    });
+
+    document.getElementById('btnBaixarManifest').addEventListener('click', () => {
+      const svgIcon = "data:image/svg+xml," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#1e293b"/><rect x="0" y="156" width="192" height="14" fill="#eab308"/><text x="96" y="114" font-family="Arial,sans-serif" font-size="72" font-weight="bold" fill="#ffffff" text-anchor="middle">BO</text></svg>'
+      );
+      const manifestObj = {
+        name: 'Gerador de BOe / RAPM Rodoviário',
+        short_name: 'BOe PMRv',
+        start_url: './index.html',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#1e293b',
+        icons: [
+          { src: svgIcon, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' }
+        ]
+      };
+      baixarArquivo('manifest.json', JSON.stringify(manifestObj, null, 2), 'application/json;charset=utf-8');
+      mostrarAviso('manifest.json baixado! Suba junto com index.html e sw.js.');
     });
 
     function iniciarDitado(campoTexto) {
@@ -1097,7 +1315,7 @@
     document.getElementById('btnAgora').addEventListener('click', () => {
       const agora = new Date();
       document.getElementById('dataFato').value = agora.toISOString().split('T')[0];
-      document.getElementById('horaChegada').value = agora.toTimeString().slice(0, 5);
+      document.getElementById('horaFato').value = agora.toTimeString().slice(0, 5);
       salvarRascunho();
       mostrarAviso('Data e hora atual preenchidas!');
     });
@@ -1112,12 +1330,10 @@
       });
     });
 
-    function formatarDataExtenso(dataISO) {
+    function formatarDataBR(dataISO) {
       if (!dataISO) return '';
-      const meses = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
       const [ano, mes, dia] = dataISO.split('-');
-      const idxMes = parseInt(mes, 10) - 1;
-      return `${parseInt(dia, 10)} DE ${meses[idxMes] || mes} DE ${ano}`;
+      return `${dia}/${mes}/${ano}`;
     }
 
     function formatarHoraPM(hora) {
@@ -1136,10 +1352,19 @@
       apoiosBox.classList.toggle('hidden', !toggleApoios.checked);
       policiaBox.classList.toggle('hidden', !togglePolicia.checked);
       periciaDetalhesBox.classList.toggle('hidden', periciaStatus.value !== 'ACIONADA');
+
+      boxLocalPrejudicado.classList.toggle('hidden', !modLocalPrejudicado.checked);
+      boxRes057.classList.toggle('hidden', !modRes057.checked);
+      boxFlagrante.classList.toggle('hidden', !modFlagrante.checked);
+      boxProdutosPerigosos.classList.toggle('hidden', !modProdutosPerigosos.checked);
+      boxOutrosEspeciais.classList.toggle('hidden', !modOutrosEspeciais.checked);
     }
 
-    [tipoSelect, toggleEtilometro, toggleR19, toggleDestino, destinoTipo, toggleApoios, togglePolicia, periciaStatus]
-      .forEach((el) => el.addEventListener('change', atualizarVisibilidade));
+    [
+      tipoSelect, toggleEtilometro, toggleR19, toggleDestino, destinoTipo,
+      toggleApoios, togglePolicia, periciaStatus, modLocalPrejudicado,
+      modRes057, modFlagrante, modProdutosPerigosos, modOutrosEspeciais
+    ].forEach((el) => el.addEventListener('change', atualizarVisibilidade));
 
     function renumerarBlocos() {
       veiculosList.querySelectorAll('.veiculo-item').forEach((card, idx) => {
@@ -1381,16 +1606,7 @@
         };
         const atualizado = [novoItem, ...atual].slice(0, 10);
         localStorage.setItem(HISTORY_KEY, JSON.stringify(atualizado));
-        try {
-        const chaveSalva = localStorage.getItem(GEMINI_KEY);
-        if (chaveSalva) geminiApiKeyInput.value = chaveSalva;
-      } catch (e) {}
-      if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
-        try {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        } catch (e) {}
-      }
-      renderizarHistorico();
+        renderizarHistorico();
       } catch (e) {}
     }
 
@@ -1446,14 +1662,15 @@
     });
 
     function gerarTextoBO(salvarHistorico = true) {
-      const dataExtenso = formatarDataExtenso(document.getElementById('dataFato').value);
       const equipeViatura = document.getElementById('equipeViatura').value.trim();
+      const viaturaPrefixo = document.getElementById('viaturaPrefixo').value.trim();
+      const dataBR = formatarDataBR(document.getElementById('dataFato').value);
       const horaFato = formatarHoraPM(document.getElementById('horaFato').value);
-      const horaChegada = formatarHoraPM(document.getElementById('horaChegada').value);
       const base = document.getElementById('baseOperacional').value.trim();
+      const municipioLocal = document.getElementById('municipioLocal').value.trim();
       const comVitima = document.getElementById('comVitima').value;
-      const localRodovia = document.getElementById('localRodovia').value.trim();
       const tipo = tipoSelect.value === 'OUTRO' ? tipoOutroInput.value.trim() : tipoSelect.value;
+      const localRodovia = document.getElementById('localRodovia').value.trim();
       const veiculosResumo = document.getElementById('veiculosResumo').value.trim();
 
       if (!base || !localRodovia || !tipo || !veiculosResumo) {
@@ -1464,18 +1681,23 @@
       const linhas = [];
       let itemNum = 1;
 
-      linhas.push(
-        `O PRESENTE BOPM FOI LAVRADO COM O FIM DE REGISTRAR A OCORRÊNCIA ABAIXO DESCRITA, SENDO AS PARTES QUALIFICADAS E SUAS VERSÕES COLHIDAS NESTE BOLETIM.`
-      );
+      if (document.getElementById('toggleAberturaLegal').checked) {
+        linhas.push(
+          `${itemNum}. EM CUMPRIMENTO AO DISPOSTO NO ART. 144, INCISO V, §§ 5º E 10, DA CF/88 C/C ART. 1º, § 5º, DO CTB, DURANTE POLICIAMENTO OSTENSIVO E PREVENTIVO COM A FINALIDADE DE PRESERVAR A ORDEM PÚBLICA E GARANTIR A SEGURANÇA VIÁRIA, O PRESENTE BOLETIM DE OCORRÊNCIA ELETRÔNICO (BOE) FOI LAVRADO COM O FIM DE REGISTRAR A OCORRÊNCIA POLICIAL ABAIXO DESCRITA, SENDO AS PARTES REGULARMENTE QUALIFICADAS E SUAS VERSÕES COLHIDAS NO PRESENTE EXPEDIENTE.`
+        );
+        itemNum++;
+      }
 
-      const parteData = dataExtenso ? `EM ${dataExtenso}, ` : '';
-      const parteEquipe = equipeViatura ? `A EQUIPE FORMADA POR ${equipeViatura} FOI ACIONADA` : `EQUIPE ACIONADA`;
-      const parteHoraFato = horaFato ? `, TENDO O SINISTRO OCORRIDO APROXIMADAMENTE ÀS ${horaFato}` : '';
+      const parteViatura = viaturaPrefixo ? `, COMPONDO A VIATURA ${viaturaPrefixo}` : '';
+      const parteData = dataBR ? `, EM ${dataBR}` : '';
+      const parteHora = horaFato ? `, POR VOLTA DAS ${horaFato}` : '';
+      const parteMunicipio = municipioLocal ? `, MUNICÍPIO DE ${municipioLocal}` : '';
       linhas.push(
-        `${itemNum}. ${parteData}${parteEquipe} VIA ${base} PARA ATENDIMENTO DE SINISTRO DE TRÂNSITO ${comVitima} DO TIPO ${tipo}, ENVOLVENDO ${veiculosResumo}, NA ${localRodovia}${parteHoraFato}.`
+        `${itemNum}. EQUIPE DE POLICIAIS MILITARES RODOVIÁRIOS (${equipeViatura || 'EQUIPE PMRV'})${parteViatura}${parteData}${parteHora}, FOI ACIONADA VIA OPERADOR DE RÁDIO DA BASE OPERACIONAL DA POLÍCIA MILITAR RODOVIÁRIA DE ${base}, PARA ATENDIMENTO DE UM SINISTRO DE TRÂNSITO ${comVitima}, DO TIPO ${tipo}, ENVOLVENDO ${veiculosResumo}, PELA ${localRodovia}${parteMunicipio}.`
       );
       itemNum++;
 
+      // Constatação + Veículos + Vítimas
       const subItens = [];
       veiculosList.querySelectorAll('.veiculo-item').forEach((card, idx) => {
         const modelo = card.querySelector('.v-modelo').value.trim();
@@ -1484,7 +1706,7 @@
         const dinamica = card.querySelector('.v-dinamica').value.trim();
         if (modelo || dinamica) {
           subItens.push(
-            `${itemNum}.1.${idx + 1}. VEÍCULO ${modelo || 'NÃO INFORMADO'}, CONDUZIDO POR ${condutor || 'NÃO IDENTIFICADO'}, NO SENTIDO ${sentido || 'NÃO INFORMADO'}: ${dinamica || 'ENVOLVIDO NO SINISTRO.'} VERSÃO DO CONDUTOR COLHIDA EM CAMPO PRÓPRIO DESTE BOLETIM DE OCORRÊNCIA.`
+            `${itemNum}.1.${idx + 1}. VEÍCULO ${modelo || 'NÃO INFORMADO'}, CONDUZIDO POR ${condutor || 'NÃO IDENTIFICADO'}, NO SENTIDO ${sentido || 'NÃO INFORMADO'}: ${dinamica || 'ENVOLVIDO NO SINISTRO.'} VERSÃO DETALHADA DO CONDUTOR COLHIDA EM CAMPO PRÓPRIO CONTIDO NESTE BOE.`
           );
         }
       });
@@ -1504,12 +1726,33 @@
       }
 
       if (subItens.length > 0) {
-        const parteChegada = horaChegada ? ` (CHEGADA DA EQUIPE ÀS ${horaChegada})` : '';
         linhas.push(
-          `${itemNum}. CONFORME APURADO NO LOCAL DOS FATOS${parteChegada}, ATRAVÉS DOS VESTÍGIOS, MARCAS DE IMPACTO E ALEGAÇÕES DOS ENVOLVIDOS, FOI CONSTATADO QUE:\n\n${subItens.join('\n\n')}`
+          `${itemNum}. AO CHEGAR PELO LOCAL DOS FATOS, FOI CONSTATADO POR MEIO DE INDÍCIOS E VESTÍGIOS, ALEGAÇÕES DOS CONDUTORES/ENVOLVIDOS E POSIÇÃO FINAL DOS VEÍCULOS, QUE:\n\n${subItens.join('\n\n')}`
         );
         itemNum++;
       }
+
+      const vestigiosObras = document.getElementById('vestigiosObras').value.trim();
+      if (vestigiosObras) {
+        linhas.push(`${itemNum}. VESTÍGIOS E CONDIÇÕES DA VIA: ${vestigiosObras}`);
+        itemNum++;
+      }
+
+      if (modLocalPrejudicado.checked) {
+        const motivoPrej = document.getElementById('motivoPrejudicado').value.trim();
+        linhas.push(
+          `${itemNum}. O LOCAL FORA PREJUDICADO, CONSIDERANDO AS QUESTÕES DE SEGURANÇA VIÁRIA, NOS TERMOS DO ARTIGO 1º DA LEI 5970, DE 11 DE DEZEMBRO DE 1973. ${motivoPrej}`
+        );
+        itemNum++;
+      }
+
+      if (document.getElementById('toggleCroqui').checked) {
+        linhas.push(`${itemNum}. O CROQUI FOI ELABORADO E SEGUE ANEXO COMO IMAGEM NO PRESENTE BOE.`);
+        itemNum++;
+      }
+
+      linhas.push(`${itemNum}. ${document.getElementById('interdicaoRodovia').value}`);
+      itemNum++;
 
       if (document.getElementById('toggleMorteEvidente').checked) {
         linhas.push(
@@ -1521,16 +1764,36 @@
       if (toggleEtilometro.checked) {
         const etilCondutor = document.getElementById('etilCondutor').value.trim() || 'CONDUTOR';
         const etilAparelho = document.getElementById('etilAparelho').value.trim();
-        const etilSerie = document.getElementById('etilSerie').value.trim();
         const etilTeste = document.getElementById('etilTeste').value.trim();
-        const etilResultado = document.getElementById('etilResultado').value;
-        const odometro = document.getElementById('odometro').value.trim();
+        const etilResultado = document.getElementById('etilResultado').value.trim();
+        linhas.push(
+          `${itemNum}. ${etilCondutor} - SUBMETIDO AO EXAME DO ETILÔMETRO ATIVO (${etilAparelho}), TESTE Nº ${etilTeste || 'N/I'}, TENDO COMO RESULTADO: ${etilResultado}.`
+        );
+        itemNum++;
+      }
 
-        let textoEtil = `${itemNum}. ${etilCondutor} - CONVIDADO E SUBMETIDO AO TESTE DO ETILÔMETRO ATIVO NO APARELHO ${etilAparelho}, NÚMERO DE SÉRIE ${etilSerie || 'N/I'}, NÚMERO DO TESTE ${etilTeste || 'N/I'}, RESULTANDO ${etilResultado}.`;
-        if (odometro) {
-          textoEtil += `\nODÔMETRO: ${odometro}`;
-        }
-        linhas.push(textoEtil);
+      if (document.getElementById('toggleConsultasPm').checked) {
+        linhas.push(
+          `${itemNum}. PARTES ENVOLVIDAS E VEÍCULOS SINISTRADOS CONSULTADOS POR MEIO DAS FERRAMENTAS DE INTELIGÊNCIA PM JUNTO À BASE OPERACIONAL DE ${base}.`
+        );
+        itemNum++;
+      }
+
+      const tacografo = document.getElementById('tacografo').value.trim();
+      if (tacografo) {
+        linhas.push(`${itemNum}. CRONOTACÓGRAFO: ${tacografo}`);
+        itemNum++;
+      }
+
+      const odometro = document.getElementById('odometro').value.trim();
+      if (odometro) {
+        linhas.push(`${itemNum}. ODÔMETRO DOS VEÍCULOS NO MOMENTO DO SINISTRO: ${odometro}`);
+        itemNum++;
+      }
+
+      const infracoesAi = document.getElementById('infracoesAi').value.trim();
+      if (infracoesAi) {
+        linhas.push(`${itemNum}. INFRAÇÕES CONSTATADAS: ${infracoesAi}.`);
         itemNum++;
       }
 
@@ -1540,7 +1803,7 @@
         const velPesado = document.getElementById('velPesado').value.trim() || '80';
         if (r19Km) {
           linhas.push(
-            `${itemNum}. PLACA R-19 LOCALIZADA NO QUILÔMETRO ${r19Km}, REGULAMENTANDO A VELOCIDADE MÁXIMA PERMITIDA DE ${velLeve} KM/H PARA VEÍCULOS LEVES E ${velPesado} KM/H PARA VEÍCULOS PESADOS.`
+            `${itemNum}. A PLACA R-19 DE CONTROLE DE VELOCIDADE ESTÁ LOCALIZADA NO ${r19Km}, REGULAMENTANDO A VELOCIDADE MÁXIMA PERMITIDA DE ${velLeve} KM/H PARA VEÍCULOS LEVES E DE ${velPesado} KM/H PARA VEÍCULOS PESADOS.`
           );
           itemNum++;
         }
@@ -1554,8 +1817,9 @@
           const patioDer = document.getElementById('patioDer').value.trim();
           const patioMotivo = document.getElementById('patioMotivo').value.trim();
           if (patioVeiculo) {
+            const derTxt = patioDer ? `, PROTOCOLO D.E.R ${patioDer}` : '';
             linhas.push(
-              `${itemNum}. O VEÍCULO ${patioVeiculo} FOI REMOVIDO/RECOLHIDO AO ${patioLocal || 'PÁTIO DE APREENSÃO'}, ATRAVÉS DO ARV-e ${patioArve || 'N/I'}, PROTOCOLO D.E.R ${patioDer || 'N/I'}, ${patioMotivo}.`
+              `${itemNum}. O VEÍCULO ${patioVeiculo} FOI ENCAMINHADO AO ${patioLocal || 'PÁTIO DE APREENSÃO'} CONFORME ARV Nº ${patioArve || 'N/I'}${derTxt}, ${patioMotivo}.`
             );
             itemNum++;
           }
@@ -1568,6 +1832,12 @@
         }
       }
 
+      const pertencesCarga = document.getElementById('pertencesCarga').value.trim();
+      if (pertencesCarga) {
+        linhas.push(`${itemNum}. ${pertencesCarga}`);
+        itemNum++;
+      }
+
       if (toggleApoios.checked) {
         const partesApoio = [];
         const pmrv = document.getElementById('apoioPmrv').value.trim();
@@ -1575,10 +1845,10 @@
         const conc = document.getElementById('apoioConc').value.trim();
         const usa = document.getElementById('apoioUsa').value.trim();
 
-        if (pmrv) partesApoio.push(`VIATURA DO POLICIAMENTO RODOVIÁRIO: ${pmrv}`);
+        if (pmrv) partesApoio.push(`VIATURA PMRV: ${pmrv}`);
         if (bomb) partesApoio.push(`CORPO DE BOMBEIROS: ${bomb}`);
-        if (conc) partesApoio.push(`CONCESSIONÁRIA: ${conc}`);
-        if (usa) partesApoio.push(`UNIDADE DE SUPORTE AVANÇADO: ${usa}`);
+        if (conc) partesApoio.push(`CONCESSIONÁRIA / DER: ${conc}`);
+        if (usa) partesApoio.push(`USA / SAMU: ${usa}`);
 
         if (partesApoio.length > 0) {
           linhas.push(`${itemNum}. COMPARECERAM NO LOCAL DOS FATOS EM APOIO À OCORRÊNCIA:\n${partesApoio.join(';\n')}.`);
@@ -1591,7 +1861,7 @@
         const dpAutoridade = document.getElementById('dpAutoridade').value.trim();
         const numeroBopc = document.getElementById('numeroBopc').value.trim();
         if (dpLocal) {
-          const bopcTxt = numeroBopc ? ` DETERMINANDO A ELABORAÇÃO DO BO-PC Nº ${numeroBopc}.` : '';
+          const bopcTxt = numeroBopc ? ` DETERMINANDO A ELABORAÇÃO DO BOPC/RDO Nº ${numeroBopc}.` : '';
           if (periciaStatus.value === 'ACIONADA') {
             linhas.push(
               `${itemNum}. REALIZADO CONTATO NO ${dpLocal}, ONDE ${dpAutoridade || 'A AUTORIDADE POLICIAL'} TOMOU CIÊNCIA DOS FATOS, ACIONANDO A PERÍCIA TÉCNICA NO LOCAL.${bopcTxt}`
@@ -1602,7 +1872,7 @@
             const pViatura = document.getElementById('periciaViatura').value.trim();
             const pLaudo = document.getElementById('periciaLaudo').value.trim();
             linhas.push(
-              `${itemNum}. COMPARECEU A PERÍCIA TÉCNICA (${pHorario || 'HORÁRIO N/I'}) COM ${pViatura || 'EQUIPE PERICIAL'}, GERANDO LAUDO/PROTOCOLO Nº ${pLaudo || 'N/I'}.`
+              `${itemNum}. O LOCAL E OS VEÍCULOS ENVOLVIDOS FORAM PERICIADOS (${pHorario || 'HORÁRIO N/I'}) POR ${pViatura || 'EQUIPE DA POLÍCIA CIENTÍFICA'}, LAUDO/PROTOCOLO Nº ${pLaudo || 'N/I'}.`
             );
             itemNum++;
           } else {
@@ -1614,10 +1884,53 @@
         }
       }
 
-      linhas.push(
-        `${itemNum}. ENVOLVIDOS CIENTES DAS RESPONSABILIDADES CÍVEIS E PENAIS DIANTE DAS ALEGAÇÕES PRESTADAS PARA ELABORAÇÃO DESTE BOLETIM DE OCORRÊNCIA, CONFORME PRECONIZA O ARTIGO 299 DO CÓDIGO PENAL BRASILEIRO.`
-      );
-      itemNum++;
+      // Módulos Especiais
+      if (modRes057.checked) {
+        const textoRes057 = document.getElementById('textoRes057').value.trim();
+        linhas.push(
+          `${itemNum}. CONSIDERANDO AS NORMAS DOS PROCEDIMENTOS ESPECIAIS QUE PRECONIZAM A RESOLUÇÃO 057/2015 DA SSP/SP, A OCORRÊNCIA SERÁ ENCAMINHADA VIA E-MAIL PARA A DELEGACIA DE POLÍCIA COMPETENTE PARA CONFECÇÃO DO BOPC.${textoRes057 ? ' ' + textoRes057 : ''}`
+        );
+        itemNum++;
+      }
+
+      if (modFlagrante.checked) {
+        const fCondutor = document.getElementById('flagranteCondutor').value.trim() || 'CONDUTOR';
+        const fHosp = document.getElementById('flagranteHospital').value.trim();
+        let txtFlag = `${itemNum}. PRISÃO EM FLAGRANTE: DIANTE DOS FATOS, FOI DADA VOZ DE PRISÃO EM FLAGRANTE DELITO A ${fCondutor} PELO CRIME TIPIFICADO NO ARTIGO 306 DO CTB (EMBRIAGUEZ AO VOLANTE), SENDO INFORMADO SOBRE O MOTIVO DA PRISÃO E SEUS DIREITOS CONSTITUCIONAIS (ART. 5º, INCISO LXIII, CF/88).`;
+        if (document.getElementById('flagranteAlgemas').checked) {
+          txtFlag += ` CONSIDERANDO A RESISTÊNCIA OFERECIDA E O RECEIO DE FUGA, VISANDO GARANTIR A INTEGRIDADE FÍSICA, FOI REALIZADO O USO DE ALGEMAS NOS TERMOS DA SÚMULA VINCULANTE Nº 11 DO STF, AMPARADOS PELO ART. 78 DO CTN E ART. 244 DO CPP.`;
+        }
+        if (fHosp) {
+          txtFlag += ` PARA PRESERVAR A INTEGRIDADE FÍSICA, FOI CONDUZIDO AO ${fHosp}, MEDICADO E LIBERADO.`;
+        }
+        linhas.push(txtFlag);
+        itemNum++;
+      }
+
+      if (modProdutosPerigosos.checked) {
+        const ppCiv = document.getElementById('ppCiv').value.trim();
+        const ppCipp = document.getElementById('ppCipp').value.trim();
+        const ppOrgaos = document.getElementById('ppOrgaos').value.trim();
+        linhas.push(
+          `${itemNum}. PRODUTOS PERIGOSOS: RECOLHIDOS MEDIANTE ARD (AUTO DE RECOLHA DE DOCUMENTO): ${ppCiv || 'CIV N/I'}; ${ppCipp || 'CIPP N/I'}.${ppOrgaos ? ' COMPARECERAM NO LOCAL: ' + ppOrgaos + '.' : ''}`
+        );
+        itemNum++;
+      }
+
+      if (modOutrosEspeciais.checked) {
+        const txtOutros = document.getElementById('textoOutrosEspeciais').value.trim();
+        if (txtOutros) {
+          linhas.push(`${itemNum}. INFORMAÇÕES ESPECIAIS COMPLEMENTARES: ${txtOutros}`);
+          itemNum++;
+        }
+      }
+
+      if (document.getElementById('toggleArt299').checked) {
+        linhas.push(
+          `${itemNum}. ENVOLVIDOS CIENTES DAS RESPONSABILIDADES CÍVEIS E PENAIS DIANTE DAS ALEGAÇÕES PRESTADAS PARA ELABORAÇÃO DESTE BOLETIM DE OCORRÊNCIA, CONFORME PRECONIZA O ARTIGO 299 DO CÓDIGO PENAL BRASILEIRO.`
+        );
+        itemNum++;
+      }
 
       const numeroPri = document.getElementById('numeroPri').value.trim();
       if (numeroPri) {
@@ -1627,10 +1940,11 @@
 
       if (document.getElementById('toggleInstabilidade').checked) {
         linhas.push(`${itemNum}. ALGUNS DADOS DESTA OCORRÊNCIA PODEM TER SIDO PERDIDOS DEVIDO A INSTABILIDADES DO SISTEMA.`);
+        itemNum++;
       }
 
       if (document.getElementById('toggleEraOQueHavia').checked) {
-        linhas.push(`ERA O QUE HAVIA A RELATAR.`);
+        linhas.push(`${itemNum}. ERA O QUE HAVIA A RELATAR.`);
       }
 
       const textoFinal = corrigirPortugues(linhas.join('\n\n').toUpperCase()).texto;
@@ -1647,8 +1961,8 @@
       const dadosPadrao = {
         baseOperacional: document.getElementById('baseOperacional').value.trim(),
         equipeViatura: document.getElementById('equipeViatura').value.trim(),
+        viaturaPrefixo: document.getElementById('viaturaPrefixo').value.trim(),
         etilAparelho: document.getElementById('etilAparelho').value.trim(),
-        etilSerie: document.getElementById('etilSerie').value.trim(),
         apoioConc: document.getElementById('apoioConc').value.trim()
       };
       try {
@@ -1666,8 +1980,8 @@
         const dados = JSON.parse(salvo);
         if (dados.baseOperacional) document.getElementById('baseOperacional').value = dados.baseOperacional;
         if (dados.equipeViatura) document.getElementById('equipeViatura').value = dados.equipeViatura;
+        if (dados.viaturaPrefixo) document.getElementById('viaturaPrefixo').value = dados.viaturaPrefixo;
         if (dados.etilAparelho) document.getElementById('etilAparelho').value = dados.etilAparelho;
-        if (dados.etilSerie) document.getElementById('etilSerie').value = dados.etilSerie;
         if (dados.apoioConc) document.getElementById('apoioConc').value = dados.apoioConc;
         return true;
       } catch (e) {
@@ -1677,15 +1991,17 @@
 
     function preencherExemplo() {
       const agora = new Date();
+      document.getElementById('toggleAberturaLegal').checked = true;
+      document.getElementById('equipeViatura').value = 'CB PM 000000-0 FULANO E SD PM 000000-1 BELTRANO';
+      document.getElementById('viaturaPrefixo').value = 'R-04412';
       document.getElementById('dataFato').value = agora.toISOString().split('T')[0];
       document.getElementById('horaFato').value = '03:40';
-      document.getElementById('horaChegada').value = '04:28';
-      document.getElementById('equipeViatura').value = 'CB PM FULANO E SD PM BELTRANO';
-      document.getElementById('baseOperacional').value = 'LIMEIRA-SP / PDR 44.0';
+      document.getElementById('baseOperacional').value = 'LIMEIRA/SP';
+      document.getElementById('municipioLocal').value = 'LIMEIRA/SP';
       document.getElementById('comVitima').value = 'COM VÍTIMA';
-      document.getElementById('localRodovia').value = 'SP-330 RODOVIA ANHANGUERA, KM 091+500, PISTA LESTE';
       tipoSelect.value = 'COLISÃO TRASEIRA';
       tipoOutroInput.value = '';
+      document.getElementById('localRodovia').value = 'SP-330, RODOVIA ANHANGUERA, KM 091+500, SENTIDO LESTE';
       document.getElementById('veiculosResumo').value = 'UMA MOTOCICLETA E UM CAMINHÃO';
 
       veiculosList.innerHTML = '';
@@ -1693,7 +2009,7 @@
         modelo: 'M.B/L1317, PLACA ABC1D23',
         condutor: 'SR. JOÃO DA SILVA',
         sentido: 'LIMEIRA A COSMÓPOLIS',
-        dinamica: 'AO ATINGIR O QUILÔMETRO MENCIONADO SENTIU O IMPACTO DA MOTOCICLETA NO PARACHOQUE TRASEIRO, PARANDO NA FAIXA QUE TRANSITAVA.'
+        dinamica: 'AO ATINGIR O QUILÔMETRO MENCIONADO SENTIU O IMPACTO DA MOTOCICLETA NO PARA-CHOQUE TRASEIRO, PARANDO NA FAIXA QUE TRANSITAVA.'
       }, false);
       adicionarVeiculo({
         modelo: 'HONDA/CG 160, PLACA XYZ9E87',
@@ -1701,6 +2017,10 @@
         sentido: 'LIMEIRA A COSMÓPOLIS',
         dinamica: 'COLIDIU NA TRASEIRA DO CAMINHÃO.'
       }, false);
+
+      document.getElementById('vestigiosObras').value = '';
+      document.getElementById('interdicaoRodovia').value = 'NÃO HOUVE INTERDIÇÃO DE RODOVIA.';
+      document.getElementById('toggleCroqui').checked = true;
 
       vitimasList.innerHTML = '';
       adicionarVitima({
@@ -1711,7 +2031,7 @@
       adicionarVitima({
         nome: 'CONDUTOR CARLOS SOUZA',
         gravidade: 'SOFREU FERIMENTOS DE NATUREZA GRAVE',
-        destino: 'SOCORRIDO PELA UNIDADE AB-0622 PARA A SANTA CASA LOCAL.'
+        destino: 'SOCORRIDO PARA A SANTA CASA DE LIMEIRA.'
       }, false);
 
       document.getElementById('toggleMorteEvidente').checked = false;
@@ -1719,14 +2039,16 @@
 
       toggleEtilometro.checked = true;
       document.getElementById('etilCondutor').value = 'SR. JOÃO DA SILVA';
-      document.getElementById('etilAparelho').value = 'ELEC BAF 300';
-      document.getElementById('etilSerie').value = '05177';
+      document.getElementById('etilAparelho').value = 'ELEC BAF-300, SÉRIE 05177';
       document.getElementById('etilTeste').value = '000743';
-      document.getElementById('etilResultado').value = 'NEGATIVO PARA INGESTÃO DE ÁLCOOL (0,00 MG/L)';
-      document.getElementById('odometro').value = 'CAMINHÃO 425028; MOTOCICLETA NÃO FOI POSSÍVEL DEVIDO DANOS.';
+      document.getElementById('etilResultado').value = '0,00 MG/L DE ÁLCOOL POR LITRO DE AR ALVEOLAR (NEGATIVO)';
+      document.getElementById('toggleConsultasPm').checked = true;
+      document.getElementById('tacografo').value = '';
+      document.getElementById('odometro').value = 'VEÍCULO 01: 425028 KM; VEÍCULO 02: NÃO FOI POSSÍVEL DEVIDO DANOS.';
+      document.getElementById('infracoesAi').value = '';
 
       toggleR19.checked = true;
-      document.getElementById('r19Km').value = '091+500 PISTA LESTE';
+      document.getElementById('r19Km').value = 'KM 091+500 DA SP-330, SENTIDO LESTE';
       document.getElementById('velLeve').value = '100';
       document.getElementById('velPesado').value = '80';
 
@@ -1737,11 +2059,12 @@
       document.getElementById('patioArve').value = '10143568';
       document.getElementById('patioDer').value = '2026651936';
       document.getElementById('patioMotivo').value = 'POR NÃO HAVER PESSOA PARA LIBERAÇÃO';
+      document.getElementById('pertencesCarga').value = 'NÃO HOUVE PERTENCES A RELACIONAR.';
 
       toggleApoios.checked = true;
       document.getElementById('apoioPmrv').value = 'VIATURA R-04406';
       document.getElementById('apoioBombeiros').value = 'UR-16101';
-      document.getElementById('apoioConc').value = 'INTERVIAS (IT-0622, GL-0622, AB-0622 — EVENTO Nº 4182)';
+      document.getElementById('apoioConc').value = 'INTERVIAS — IT-0622, GL-0622, AB-0622 (EVENTO Nº 4182)';
       document.getElementById('apoioUsa').value = 'USA-1079';
 
       togglePolicia.checked = true;
@@ -1753,8 +2076,15 @@
       document.getElementById('periciaViatura').value = 'VIATURA S-1238';
       document.getElementById('periciaLaudo').value = 'L912';
 
+      modLocalPrejudicado.checked = false;
+      modRes057.checked = false;
+      modFlagrante.checked = false;
+      modProdutosPerigosos.checked = false;
+      modOutrosEspeciais.checked = false;
+
       document.getElementById('numeroPri').value = '';
-      document.getElementById('toggleInstabilidade').checked = true;
+      document.getElementById('toggleArt299').checked = true;
+      document.getElementById('toggleInstabilidade').checked = false;
       document.getElementById('toggleEraOQueHavia').checked = true;
 
       atualizarVisibilidade();
@@ -1814,14 +2144,7 @@
         return;
       }
       const dataStr = document.getElementById('dataFato').value || new Date().toISOString().split('T')[0];
-      const blob = new Blob([boOutput.value], { type: 'text/plain;charset=utf-8' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `BO_PMRv_${dataStr}.txt`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(link.href);
+      baixarArquivo(`BOe_PMRv_${dataStr}.txt`, boOutput.value, 'text/plain;charset=utf-8');
       mostrarAviso('Arquivo .TXT baixado!');
     });
 
@@ -1875,7 +2198,14 @@
         'VESTIGIOS': 'VESTÍGIOS',
         'PARACHOQUE': 'PARA-CHOQUE',
         'DAOS': 'DADOS',
-        'DÁS': 'DAS'
+        'DÁS': 'DAS',
+        'INTERDICAO': 'INTERDIÇÃO',
+        'FRENAGEM': 'FRENAGEM',
+        'CRONOTACOGRAFO': 'CRONOTACÓGRAFO',
+        'INFRACOES': 'INFRAÇÕES',
+        'RESOLUCAO': 'RESOLUÇÃO',
+        'PRISAO': 'PRISÃO',
+        'SUMULA': 'SÚMULA'
       };
 
       Object.keys(dicionario).forEach((errado) => {
@@ -1923,9 +2253,6 @@
         mostrarAviso('Nenhum erro comum encontrado!');
       }
     });
-
-    const geminiApiKeyInput = document.getElementById('geminiApiKey');
-    const btnRevisarIA = document.getElementById('btnRevisarIA');
 
     document.getElementById('btnSalvarChaveIA').addEventListener('click', () => {
       const chave = geminiApiKeyInput.value.trim();
@@ -1998,34 +2325,6 @@
       }
     });
 
-    document.getElementById('btnBaixarSw').addEventListener('click', () => {
-      const swCode = [
-        "const CACHE_NAME = 'bo-pmrv-cache-v11';",
-        "const ASSETS = ['./', './index.html'];",
-        "self.addEventListener('install', (e) => {",
-        "  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));",
-        "  self.skipWaiting();",
-        "});",
-        "self.addEventListener('activate', (e) => {",
-        "  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));",
-        "  self.clients.claim();",
-        "});",
-        "self.addEventListener('fetch', (e) => {",
-        "  if (e.request.method !== 'GET') return;",
-        "  e.respondWith(caches.match(e.request).then((cached) => cached || fetch(e.request)));",
-        "});"
-      ].join('\n');
-      const blob = new Blob([swCode], { type: 'application/javascript;charset=utf-8' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = 'sw.js';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(link.href);
-      mostrarAviso('Arquivo sw.js baixado! Suba junto com o index.html no GitHub.');
-    });
-
     const modalPadrao = document.getElementById('modalPadrao');
     const padraoJsonBox = document.getElementById('padraoJsonBox');
 
@@ -2041,8 +2340,8 @@
       const dadosPadrao = {
         baseOperacional: document.getElementById('baseOperacional').value.trim(),
         equipeViatura: document.getElementById('equipeViatura').value.trim(),
+        viaturaPrefixo: document.getElementById('viaturaPrefixo').value.trim(),
         etilAparelho: document.getElementById('etilAparelho').value.trim(),
-        etilSerie: document.getElementById('etilSerie').value.trim(),
         apoioConc: document.getElementById('apoioConc').value.trim()
       };
       const jsonStr = JSON.stringify(dadosPadrao);
@@ -2066,8 +2365,8 @@
         const dados = JSON.parse(texto);
         if (dados.baseOperacional !== undefined) document.getElementById('baseOperacional').value = dados.baseOperacional;
         if (dados.equipeViatura !== undefined) document.getElementById('equipeViatura').value = dados.equipeViatura;
+        if (dados.viaturaPrefixo !== undefined) document.getElementById('viaturaPrefixo').value = dados.viaturaPrefixo;
         if (dados.etilAparelho !== undefined) document.getElementById('etilAparelho').value = dados.etilAparelho;
-        if (dados.etilSerie !== undefined) document.getElementById('etilSerie').value = dados.etilSerie;
         if (dados.apoioConc !== undefined) document.getElementById('apoioConc').value = dados.apoioConc;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
         salvarRascunho();
@@ -2081,10 +2380,13 @@
     document.querySelectorAll('.perfil-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const p = btn.dataset.perfil;
+        modFlagrante.checked = false;
+        modLocalPrejudicado.checked = false;
+        document.getElementById('toggleMorteEvidente').checked = false;
+
         if (p === 'COLISAO_VITIMA') {
           document.getElementById('comVitima').value = 'COM VÍTIMA';
           tipoSelect.value = 'COLISÃO TRASEIRA';
-          document.getElementById('toggleMorteEvidente').checked = false;
           toggleEtilometro.checked = true;
           toggleR19.checked = true;
           toggleDestino.checked = true;
@@ -2095,7 +2397,6 @@
         } else if (p === 'AUTOLESAO') {
           document.getElementById('comVitima').value = 'COM VÍTIMA';
           tipoSelect.value = 'AUTO LESÃO SEGUIDA DE TOMBAMENTO';
-          document.getElementById('toggleMorteEvidente').checked = false;
           toggleEtilometro.checked = true;
           toggleR19.checked = false;
           toggleDestino.checked = true;
@@ -2117,12 +2418,22 @@
         } else if (p === 'SEM_VITIMA') {
           document.getElementById('comVitima').value = 'SEM VÍTIMA';
           tipoSelect.value = 'COLISÃO TRASEIRA';
-          document.getElementById('toggleMorteEvidente').checked = false;
           toggleEtilometro.checked = true;
           toggleR19.checked = true;
           toggleDestino.checked = false;
           toggleApoios.checked = true;
           togglePolicia.checked = false;
+        } else if (p === 'EMBRIAGUEZ') {
+          document.getElementById('comVitima').value = 'SEM VÍTIMA';
+          tipoSelect.value = 'COLISÃO TRASEIRA';
+          toggleEtilometro.checked = true;
+          toggleR19.checked = true;
+          toggleDestino.checked = true;
+          destinoTipo.value = 'PATIO';
+          toggleApoios.checked = true;
+          togglePolicia.checked = true;
+          periciaStatus.value = 'RECUSADA';
+          modFlagrante.checked = true;
         }
         atualizarVisibilidade();
         salvarRascunho();
@@ -2141,7 +2452,16 @@
         if (localStorage.getItem(THEME_KEY) === 'dark') {
           aplicarTema(true);
         }
+        const chaveSalva = localStorage.getItem(GEMINI_KEY);
+        if (chaveSalva) geminiApiKeyInput.value = chaveSalva;
       } catch (e) {}
+
+      if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
+        try {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        } catch (e) {}
+      }
+
       renderizarHistorico();
       const restaurou = carregarRascunho();
       if (!restaurou) {
