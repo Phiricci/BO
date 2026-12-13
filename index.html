@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1e293b">
   <link rel="manifest" href="manifest.json">
-  <title>Gerador de BOe / RAPM Rodoviário (v12)</title>
+  <title>Gerador de BOe / RAPM + CTB (v16)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -519,11 +519,128 @@
       color: #64748b;
     }
 
+    .tabs-bar {
+      display: flex;
+      background: #e2e8f0;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    body.dark .tabs-bar {
+      background: #0f172a;
+      border-bottom-color: #334155;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: #475569;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: #1d4ed8;
+      border-bottom-color: #1d4ed8;
+    }
+
+    body.dark .tab-btn {
+      color: #94a3b8;
+    }
+
+    body.dark .tab-btn.active {
+      background: #1e293b;
+      color: #60a5fa;
+      border-bottom-color: #60a5fa;
+    }
+
+    .ctb-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    body.dark .ctb-card {
+      background: #0f172a;
+      border-color: #334155;
+    }
+
+    .ctb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .ctb-art {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #1e40af;
+    }
+
+    body.dark .ctb-art {
+      color: #60a5fa;
+    }
+
+    .ctb-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    body.dark .ctb-badge {
+      background: #78350f;
+      color: #fde68a;
+    }
+
+    .ctb-desc {
+      font-size: 0.87rem;
+      margin-bottom: 8px;
+      color: #334155;
+    }
+
+    body.dark .ctb-desc {
+      color: #cbd5e1;
+    }
+
+    .ctb-obs {
+      background: #f8fafc;
+      border-left: 3px solid #0f766e;
+      padding: 9px 11px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-family: "Courier New", Courier, monospace;
+      color: #0f172a;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+    }
+
+    body.dark .ctb-obs {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-left-color: #14b8a6;
+    }
+
     .toast {
       position: fixed;
-      bottom: 20px;
+      top: 16px;
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
+      z-index: 9999;
+      max-width: 92vw;
+      text-align: center;
+      transform: translateX(-50%) translateY(-20px);
       background: #0f172a;
       color: #ffffff;
       padding: 10px 18px;
@@ -533,7 +650,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.25s, transform 0.25s;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
       border: 1px solid #334155;
     }
 
@@ -547,8 +664,8 @@
   <div class="container">
     <header class="header">
       <div>
-        <h1>Gerador de BOe / RAPM Rodoviário (v12)</h1>
-        <p>Padrão oficial Art. 144 CF/88, módulos especiais, PWA instalável e IA.</p>
+        <h1>Gerador de BOe / RAPM + CTB (v16)</h1>
+        <p>Preenchimento assistido, validação preventiva, histórico e backup local.</p>
         <span id="saveStatus" class="save-badge">Salvamento automático ativo</span>
       </div>
       <div class="header-actions">
@@ -558,10 +675,18 @@
         <button type="button" id="btnBaixarManifest" class="btn-dark-toggle">Baixar manifest.json</button>
         <button type="button" id="btnCompartilharPadrao" class="btn-dark-toggle">Compartilhar Padrão</button>
         <button type="button" id="btnSalvarPadrao" class="btn-save">Salvar Padrão da Base</button>
+        <button type="button" id="btnBackup" class="btn-dark-toggle">Backup dos dados</button>
+        <button type="button" id="btnRestaurarBackup" class="btn-dark-toggle">Restaurar backup</button>
+        <input type="file" id="arquivoBackup" accept="application/json,.json" class="hidden">
       </div>
     </header>
 
-    <main class="content">
+    <nav class="tabs-bar">
+      <button type="button" id="btnTabBo" class="tab-btn active">1. Gerador de BOe</button>
+      <button type="button" id="btnTabCtb" class="tab-btn">2. CTB e Obs. de A.I.</button>
+    </nav>
+
+    <main class="content" id="tabBoContent">
       <!-- Perfis de Ocorrência Pronta -->
       <div class="section-card">
         <div class="section-title">
@@ -642,6 +767,7 @@
             <div class="form-group">
               <label for="comVitima">Gravidade</label>
               <select id="comVitima">
+                <option value="" selected disabled>SELECIONE A GRAVIDADE</option>
                 <option value="COM VÍTIMA">COM VÍTIMA</option>
                 <option value="SEM VÍTIMA">SEM VÍTIMA</option>
                 <option value="COM VÍTIMA FATAL">COM VÍTIMA FATAL</option>
@@ -651,6 +777,7 @@
             <div class="form-group">
               <label for="tipo">Tipo de Sinistro</label>
               <select id="tipo">
+                <option value="" selected disabled>SELECIONE O TIPO</option>
                 <option value="COLISÃO TRASEIRA">COLISÃO TRASEIRA</option>
                 <option value="COLISÃO FRONTAL">COLISÃO FRONTAL</option>
                 <option value="COLISÃO LATERAL">COLISÃO LATERAL</option>
@@ -708,6 +835,7 @@
             <div class="form-group">
               <label for="interdicaoRodovia">Interdição da rodovia</label>
               <select id="interdicaoRodovia">
+                <option value="" selected disabled>SELECIONE A SITUAÇÃO</option>
                 <option value="NÃO HOUVE INTERDIÇÃO DE RODOVIA.">NÃO HOUVE INTERDIÇÃO</option>
                 <option value="HOUVE INTERDIÇÃO PARCIAL DA RODOVIA.">INTERDIÇÃO PARCIAL</option>
                 <option value="HOUVE INTERDIÇÃO TOTAL DA RODOVIA.">INTERDIÇÃO TOTAL</option>
@@ -716,7 +844,7 @@
 
             <div class="form-group" style="justify-content: flex-end;">
               <label class="toggle-label">
-                <input type="checkbox" id="toggleCroqui" checked>
+                <input type="checkbox" id="toggleCroqui">
                 Croqui elaborado e anexo como imagem (5.1)
               </label>
             </div>
@@ -750,7 +878,7 @@
           <div class="section-title">
             <span>4. Etilômetro, Tacógrafo, Odômetro e Consultas</span>
             <label class="toggle-label">
-              <input type="checkbox" id="toggleEtilometro" checked>
+              <input type="checkbox" id="toggleEtilometro">
               Incluir etilômetro
             </label>
           </div>
@@ -799,7 +927,7 @@
 
             <div class="form-group" style="justify-content: flex-end;">
               <label class="toggle-label">
-                <input type="checkbox" id="toggleConsultasPm" checked>
+                <input type="checkbox" id="toggleConsultasPm">
                 Partes/veículos consultados via Inteligência PM
               </label>
             </div>
@@ -811,7 +939,7 @@
           <div class="section-title">
             <span>5. Sinalização (Placa R-19)</span>
             <label class="toggle-label">
-              <input type="checkbox" id="toggleR19" checked>
+              <input type="checkbox" id="toggleR19">
               Incluir este bloco
             </label>
           </div>
@@ -838,7 +966,7 @@
           <div class="section-title">
             <span>6. Destino do Veículo, Pertences e Carga</span>
             <label class="toggle-label">
-              <input type="checkbox" id="toggleDestino" checked>
+              <input type="checkbox" id="toggleDestino">
               Incluir este bloco
             </label>
           </div>
@@ -876,7 +1004,7 @@
                 </div>
                 <div class="form-group full">
                   <label for="patioMotivo">Motivo do recolhimento</label>
-                  <input type="text" id="patioMotivo" value="POR NÃO HAVER PESSOA PARA LIBERAÇÃO">
+                  <input type="text" id="patioMotivo" placeholder="Ex: POR NÃO HAVER RESPONSÁVEL PARA LIBERAÇÃO">
                 </div>
               </div>
             </div>
@@ -890,7 +1018,7 @@
 
             <div class="form-group full">
               <label for="pertencesCarga">Pertences ou Nota Fiscal de Carga (opcional — deixe padrão se não houver)</label>
-              <input type="text" id="pertencesCarga" value="NÃO HOUVE PERTENCES A RELACIONAR.">
+              <input type="text" id="pertencesCarga" placeholder="Ex: NÃO HOUVE PERTENCES A RELACIONAR.">
             </div>
           </div>
         </div>
@@ -900,7 +1028,7 @@
           <div class="section-title">
             <span>7. Apoios no Local (PMRv, Bombeiros, Concessionária/DER, USA)</span>
             <label class="toggle-label">
-              <input type="checkbox" id="toggleApoios" checked>
+              <input type="checkbox" id="toggleApoios">
               Incluir este bloco
             </label>
           </div>
@@ -933,7 +1061,7 @@
           <div class="section-title">
             <span>8. Polícia Judiciária e Perícia Técnica</span>
             <label class="toggle-label">
-              <input type="checkbox" id="togglePolicia" checked>
+              <input type="checkbox" id="togglePolicia">
               Incluir este bloco
             </label>
           </div>
@@ -959,6 +1087,7 @@
             <div class="form-group full">
               <label for="periciaStatus">Situação da Perícia Técnica</label>
               <select id="periciaStatus">
+                <option value="NAO_INFORMADA" selected>SITUAÇÃO NÃO INFORMADA</option>
                 <option value="ACIONADA">PERÍCIA ACIONADA E COMPARECEU NO LOCAL</option>
                 <option value="RECUSADA">PERÍCIA RECUSADA / DISPENSADA PELO DELEGADO</option>
               </select>
@@ -1071,7 +1200,7 @@
             </div>
             <div class="form-group full">
               <label class="toggle-label">
-                <input type="checkbox" id="toggleArt299" checked>
+                <input type="checkbox" id="toggleArt299">
                 Incluir ciência do Artigo 299 do Código Penal Brasileiro
               </label>
             </div>
@@ -1092,8 +1221,13 @@
 
         <div class="actions">
           <button type="submit" class="btn-primary">Gerar Relatório Completo</button>
+          <button type="button" id="btnValidar" class="btn-secondary">Validar antes de gerar</button>
           <button type="button" id="btnExemplo" class="btn-secondary">Preencher Exemplo</button>
           <button type="button" id="btnLimpar" class="btn-secondary">Novo BO (Limpar)</button>
+        </div>
+        <div id="validacaoBox" class="section-card hidden" aria-live="polite" style="margin-top:10px;">
+          <div class="section-title">Conferência da ocorrência</div>
+          <ul id="validacaoLista" style="padding-left:20px; display:grid; gap:6px;"></ul>
         </div>
       </form>
 
@@ -1128,19 +1262,72 @@
 
       <section class="section-card">
         <div class="section-title">
-          <span>Histórico Local (Últimos 10 BOs gerados neste aparelho)</span>
+          <span>Histórico Local (Últimos 50 BOs gerados neste aparelho)</span>
           <button type="button" id="btnLimparHistorico" class="btn-remove">Limpar Histórico</button>
         </div>
         <div id="historyList" class="history-list"></div>
       </section>
     </main>
+
+    <section class="content hidden" id="tabCtbContent">
+      <div class="section-card">
+        <div class="section-title">
+          <span>Consulta Rápida CTB + Modelos de Observação (MBFT)</span>
+          <a href="https://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm" target="_blank" rel="noopener noreferrer" class="chip-btn" style="text-decoration: none;">Abrir CTB Completo (Planalto)</a>
+        </div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="ctbSearch">Buscar por artigo, código ou palavra-chave</label>
+            <input type="text" id="ctbSearch" placeholder="Ex: 165, etilômetro, cinto, capacete, ultrapassagem, licenciamento, pneu...">
+            <div class="chips-row">
+              <button type="button" class="chip-btn ctb-cat-btn" data-cat="TODOS">Todos</button>
+              <button type="button" class="chip-btn ctb-cat-btn" data-cat="ALCOOL_CNH">Álcool / CNH</button>
+              <button type="button" class="chip-btn ctb-cat-btn" data-cat="MANOBRAS">Ultrapassagem / Vel.</button>
+              <button type="button" class="chip-btn ctb-cat-btn" data-cat="VEICULO">Veículo / Equip.</button>
+              <button type="button" class="chip-btn ctb-cat-btn" data-cat="MOTO_SEG">Moto / Cinto / Celular</button>
+              <button type="button" class="chip-btn ctb-cat-btn" data-cat="CARGA">Carga / Sinistro</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-title">
+          <span>Consultar Qualquer Artigo do CTB com IA + Busca Google</span>
+        </div>
+        <div class="form-grid">
+          <div id="ctbIaKeyBox" class="form-group full">
+            <label for="ctbIaApiKey">Chave API do Google Gemini (AIza...) — salva neste aparelho</label>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <input type="password" id="ctbIaApiKey" placeholder="Cole sua chave do Google AI Studio (AIza...)" style="flex: 1; min-width: 210px;">
+              <button type="button" id="btnSalvarCtbIaKey" class="btn-secondary" style="padding: 9px 14px; font-size: 0.84rem;">Salvar Chave</button>
+            </div>
+          </div>
+          <div class="form-group full">
+            <label for="ctbIaQuery">Digite o artigo ou situação (ex: Art. 193 canteiro central, ou transporte irregular)</label>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <input type="text" id="ctbIaQuery" placeholder="Ex: Art. 193 transitar pelo canteiro central" style="flex: 1; min-width: 220px;">
+              <button type="button" id="btnCtbIa" class="btn-mic" style="padding: 9px 14px; font-size: 0.84rem;">Consultar c/ IA</button>
+            </div>
+          </div>
+          <div id="ctbIaResultBox" class="form-group full hidden">
+            <div class="ctb-obs" id="ctbIaOutput"></div>
+            <div class="result-buttons">
+              <button type="button" id="btnCopiarCtbIa" class="btn-copy">Copiar Resposta</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ctbLista"></div>
+    </section>
   </div>
 
   <div id="toast" class="toast"></div>
 
   <script>
     const STORAGE_KEY = 'pmrv_bo_padrao_v12';
-    const DRAFT_KEY = 'pmrv_bo_rascunho_v12';
+    const DRAFT_KEY = 'pmrv_bo_rascunho_v16';
     const HISTORY_KEY = 'pmrv_bo_historico_v12';
     const THEME_KEY = 'pmrv_bo_tema_v12';
     const GEMINI_KEY = 'pmrv_bo_gemini_key_v12';
@@ -1249,7 +1436,7 @@
 
     document.getElementById('btnBaixarSw').addEventListener('click', () => {
       const swCode = [
-        "const CACHE_NAME = 'bo-pmrv-cache-v12';",
+        "const CACHE_NAME = 'bo-pmrv-cache-v16';",
         "const ASSETS = ['./', './index.html', './manifest.json'];",
         "self.addEventListener('install', (e) => {",
         "  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));",
@@ -1314,7 +1501,7 @@
 
     document.getElementById('btnAgora').addEventListener('click', () => {
       const agora = new Date();
-      document.getElementById('dataFato').value = agora.toISOString().split('T')[0];
+      document.getElementById('dataFato').value = dataLocalISO(agora);
       document.getElementById('horaFato').value = agora.toTimeString().slice(0, 5);
       salvarRascunho();
       mostrarAviso('Data e hora atual preenchidas!');
@@ -1329,6 +1516,13 @@
         salvarRascunho();
       });
     });
+
+    function dataLocalISO(data = new Date()) {
+      const ano = data.getFullYear();
+      const mes = String(data.getMonth() + 1).padStart(2, '0');
+      const dia = String(data.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
 
     function formatarDataBR(dataISO) {
       if (!dataISO) return '';
@@ -1604,9 +1798,10 @@
           hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
           texto
         };
-        const atualizado = [novoItem, ...atual].slice(0, 10);
+        const atualizado = [novoItem, ...atual].slice(0, 50);
         localStorage.setItem(HISTORY_KEY, JSON.stringify(atualizado));
-        renderizarHistorico();
+        renderizarCtb();
+      renderizarHistorico();
       } catch (e) {}
     }
 
@@ -1751,8 +1946,8 @@
         itemNum++;
       }
 
-      linhas.push(`${itemNum}. ${document.getElementById('interdicaoRodovia').value}`);
-      itemNum++;
+      const interdicao = document.getElementById('interdicaoRodovia').value;
+      if (interdicao) { linhas.push(`${itemNum}. ${interdicao}`); itemNum++; }
 
       if (document.getElementById('toggleMorteEvidente').checked) {
         linhas.push(
@@ -1867,18 +2062,20 @@
               `${itemNum}. REALIZADO CONTATO NO ${dpLocal}, ONDE ${dpAutoridade || 'A AUTORIDADE POLICIAL'} TOMOU CIÊNCIA DOS FATOS, ACIONANDO A PERÍCIA TÉCNICA NO LOCAL.${bopcTxt}`
             );
             itemNum++;
-
             const pHorario = document.getElementById('periciaHorario').value.trim();
             const pViatura = document.getElementById('periciaViatura').value.trim();
             const pLaudo = document.getElementById('periciaLaudo').value.trim();
-            linhas.push(
-              `${itemNum}. O LOCAL E OS VEÍCULOS ENVOLVIDOS FORAM PERICIADOS (${pHorario || 'HORÁRIO N/I'}) POR ${pViatura || 'EQUIPE DA POLÍCIA CIENTÍFICA'}, LAUDO/PROTOCOLO Nº ${pLaudo || 'N/I'}.`
-            );
-            itemNum++;
-          } else {
+            if (pHorario || pViatura || pLaudo) {
+              linhas.push(`${itemNum}. DADOS DO ATENDIMENTO PERICIAL: ${[pHorario, pViatura, pLaudo ? `LAUDO/PROTOCOLO Nº ${pLaudo}` : ''].filter(Boolean).join('; ')}.`);
+              itemNum++;
+            }
+          } else if (periciaStatus.value === 'RECUSADA') {
             linhas.push(
               `${itemNum}. FEITO CONTATO NO ${dpLocal}, ONDE ${dpAutoridade || 'A AUTORIDADE POLICIAL'} TOMOU CIÊNCIA DOS FATOS E RECUSOU/DISPENSOU PERÍCIA PELO LOCAL.${bopcTxt}`
             );
+            itemNum++;
+          } else {
+            linhas.push(`${itemNum}. REALIZADO CONTATO NO ${dpLocal}, ONDE ${dpAutoridade || 'A AUTORIDADE POLICIAL'} TOMOU CIÊNCIA DOS FATOS.${bopcTxt}`);
             itemNum++;
           }
         }
@@ -1994,7 +2191,7 @@
       document.getElementById('toggleAberturaLegal').checked = true;
       document.getElementById('equipeViatura').value = 'CB PM 000000-0 FULANO E SD PM 000000-1 BELTRANO';
       document.getElementById('viaturaPrefixo').value = 'R-04412';
-      document.getElementById('dataFato').value = agora.toISOString().split('T')[0];
+      document.getElementById('dataFato').value = dataLocalISO(agora);
       document.getElementById('horaFato').value = '03:40';
       document.getElementById('baseOperacional').value = 'LIMEIRA/SP';
       document.getElementById('municipioLocal').value = 'LIMEIRA/SP';
@@ -2091,8 +2288,89 @@
       gerarTextoBO(false);
     }
 
+    function validarOcorrencia() {
+      const erros = [];
+      const alertas = [];
+      const valor = id => (document.getElementById(id)?.value || '').trim();
+      if (!valor('baseOperacional')) erros.push('Informe a Base Operacional / PDR.');
+      if (!valor('localRodovia')) erros.push('Informe a rodovia, quilômetro e sentido.');
+      if (!valor('veiculosResumo')) erros.push('Informe o resumo dos veículos envolvidos.');
+      if (!valor('comVitima')) erros.push('Selecione a gravidade do sinistro (com vítima, sem vítima ou fatal).');
+      if (!tipoSelect.value) erros.push('Selecione o tipo de sinistro.');
+      if (!valor('interdicaoRodovia')) alertas.push('Confirme se houve ou não interdição da rodovia.');
+      if (!valor('dataFato')) alertas.push('Data do fato não preenchida.');
+      if (!valor('horaFato')) alertas.push('Horário do acionamento não preenchido.');
+      if (tipoSelect.value === 'OUTRO' && !valor('tipoOutro')) erros.push('Especifique o tipo de sinistro selecionado como OUTRO.');
+      const veiculos = [...veiculosList.querySelectorAll('.veiculo-item')];
+      if (!veiculos.some(c => c.querySelector('.v-modelo')?.value.trim())) alertas.push('Nenhum veículo foi detalhado individualmente.');
+      veiculos.forEach((c,i) => {
+        if (!c.querySelector('.v-modelo')?.value.trim()) alertas.push(`Veículo ${i+1}: modelo/placa não informado.`);
+      });
+      const pessoas = [...vitimasList.querySelectorAll('.vitima-item')];
+      pessoas.forEach((c,i) => {
+        if (!c.querySelector('.p-nome')?.value.trim()) alertas.push(`Envolvido ${i+1}: identificação não informada.`);
+        const grav = c.querySelector('.p-gravidade')?.value || '';
+        const destino = c.querySelector('.p-destino')?.value.trim() || '';
+        if (grav.includes('FERIMENTOS') && !destino) alertas.push(`Envolvido ${i+1}: descreva atendimento/destino ou recusa, se aplicável.`);
+      });
+      if (toggleEtilometro.checked) {
+        if (!valor('etilCondutor')) alertas.push('Etilômetro habilitado, mas o condutor submetido não foi identificado.');
+        if (!valor('etilResultado')) erros.push('Etilômetro habilitado sem resultado/justificativa.');
+      }
+      if (toggleR19.checked && !valor('r19Km')) alertas.push('Bloco R-19 habilitado, mas a localização da placa está vazia.');
+      if (toggleDestino.checked && destinoTipo.value === 'PATIO' && !valor('patioVeiculo')) alertas.push('Destino em pátio habilitado, mas o veículo removido não foi identificado.');
+      if (toggleApoios.checked && !['apoioPmrv','apoioBombeiros','apoioConc','apoioUsa'].some(valor)) alertas.push('Bloco de apoios habilitado, sem nenhum apoio descrito.');
+      if (togglePolicia.checked && !valor('dpLocal')) alertas.push('Bloco Polícia/Perícia habilitado, mas a delegacia/plantão não foi informado.');
+      if (togglePolicia.checked && periciaStatus.value === 'ACIONADA' && !valor('periciaHorario') && !valor('periciaViatura') && !valor('periciaLaudo')) alertas.push('Perícia marcada como acionada, mas sem dados de atendimento. Confirme se compareceu.');
+      if (document.getElementById('toggleCroqui').checked) alertas.push('Croqui marcado como anexo: confirme que o arquivo/imagem será efetivamente anexado ao BOe.');
+      if (document.getElementById('toggleMorteEvidente').checked && document.getElementById('comVitima').value === 'SEM VÍTIMA') erros.push('Há contradição: morte evidente marcada, mas gravidade geral está como SEM VÍTIMA.');
+      const box = document.getElementById('validacaoBox');
+      const lista = document.getElementById('validacaoLista');
+      lista.innerHTML = '';
+      const itens = [...erros.map(x=>({t:x, tipo:'erro'})), ...alertas.map(x=>({t:x,tipo:'alerta'}))];
+      if (!itens.length) itens.push({t:'Nenhum problema automático identificado. Confira os dados e a narrativa antes de finalizar.',tipo:'ok'});
+      itens.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = item.t;
+        li.style.color = item.tipo === 'erro' ? '#b91c1c' : item.tipo === 'alerta' ? '#92400e' : '#047857';
+        lista.appendChild(li);
+      });
+      box.classList.remove('hidden');
+      box.scrollIntoView({behavior:'smooth',block:'nearest'});
+      return {erros, alertas};
+    }
+
+    document.getElementById('btnValidar').addEventListener('click', () => {
+      const r = validarOcorrencia();
+      mostrarAviso(r.erros.length ? `${r.erros.length} ponto(s) obrigatório(s) para corrigir.` : 'Conferência concluída. Revise os alertas.');
+    });
+
+    document.getElementById('btnBackup').addEventListener('click', () => {
+      if (!confirm('O backup contém rascunhos e relatórios de ocorrência. Salve o arquivo em local seguro. Deseja continuar?')) return;
+      const chaves = [STORAGE_KEY,DRAFT_KEY,HISTORY_KEY,THEME_KEY];
+      const backup = {produto:'Gerador BOe/RAPM',versao:16,exportadoEm:new Date().toISOString(),dados:{}};
+      chaves.forEach(k => { try { const v=localStorage.getItem(k); if(v!==null) backup.dados[k]=v; } catch(e){} });
+      baixarArquivo(`backup_gerador_BOe_${dataLocalISO()}.json`,JSON.stringify(backup,null,2),'application/json;charset=utf-8');
+      mostrarAviso('Backup local exportado. Guarde o arquivo em local seguro.');
+    });
+    document.getElementById('btnRestaurarBackup').addEventListener('click', () => {
+      if (confirm('Restaurar substituirá os dados locais correspondentes deste aplicativo. Deseja selecionar um backup?')) document.getElementById('arquivoBackup').click();
+    });
+    document.getElementById('arquivoBackup').addEventListener('change', async (e) => {
+      const file=e.target.files?.[0]; if(!file) return;
+      try {
+        const backup=JSON.parse(await file.text());
+        if(!backup || !backup.dados || typeof backup.dados!=='object') throw new Error('Formato inválido');
+        Object.entries(backup.dados).forEach(([k,v])=>{ if([STORAGE_KEY,DRAFT_KEY,HISTORY_KEY,THEME_KEY].includes(k) && typeof v==='string') localStorage.setItem(k,v); });
+        location.reload();
+      } catch(err) { mostrarAviso('Não foi possível restaurar: arquivo inválido ou incompatível.'); }
+      e.target.value='';
+    });
+
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      const validacao = validarOcorrencia();
+      if (validacao.erros.length) { mostrarAviso('Corrija os campos obrigatórios indicados na conferência.'); return; }
       gerarTextoBO(true);
     });
 
@@ -2143,7 +2421,7 @@
         mostrarAviso('Gere um relatório antes de baixar.');
         return;
       }
-      const dataStr = document.getElementById('dataFato').value || new Date().toISOString().split('T')[0];
+      const dataStr = document.getElementById('dataFato').value || dataLocalISO(new Date());
       baixarArquivo(`BOe_PMRv_${dataStr}.txt`, boOutput.value, 'text/plain;charset=utf-8');
       mostrarAviso('Arquivo .TXT baixado!');
     });
@@ -2441,6 +2719,391 @@
       });
     });
 
+    const CTB_DADOS = [
+      {
+        cat: 'ALCOOL_CNH',
+        artigo: 'Art. 165 • Cód. 516-91',
+        titulo: 'Dirigir sob a influência de álcool',
+        natureza: 'Gravíssima (10x) • Suspensão 12 meses • Recolhimento CNH e Retenção',
+        obs: 'CONDUTOR SUBMETIDO AO TESTE DE ETILÔMETRO ATIVO NO APARELHO [MARCA/MODELO], Nº DE SÉRIE [XXXX], TESTE Nº [XXXX], REALIZADO ÀS [HH:MM], AFERINDO [X,XX] MG/L DE ÁLCOOL POR LITRO DE AR ALVEOLAR (VALOR CONSIDERADO [X,XX] MG/L). VEÍCULO RETIDO ATÉ APRESENTAÇÃO DE CONDUTOR HABILITADO.'
+      },
+      {
+        cat: 'ALCOOL_CNH',
+        artigo: 'Art. 165-A • Cód. 757-90',
+        titulo: 'Recusar-se a ser submetido a teste de alcoolemia',
+        natureza: 'Gravíssima (10x) • Suspensão 12 meses • Recolhimento CNH e Retenção',
+        obs: 'CONDUTOR CONVIDADO A REALIZAR O TESTE NO ETILÔMETRO ATIVO [MARCA/MODELO], SÉRIE [XXXX], RECUSOU-SE EXPRESSAMENTE A SUBMETER-SE AO EXAME. NÃO APRESENTAVA SINAIS NOTÓRIOS DE EMBRIAGUEZ (OU: APRESENTAVA SINAIS COMO HÁLITO ETÍLICO/OLHOS AVERMELHADOS, CONFORME TERMO DE CONSTATAÇÃO ANEXO).'
+      },
+      {
+        cat: 'ALCOOL_CNH',
+        artigo: 'Art. 162, I • Cód. 501-00',
+        titulo: 'Dirigir veículo sem possuir CNH/PPD/ACC',
+        natureza: 'Gravíssima (3x) • Retenção do veículo',
+        obs: 'CONDUTOR ABORDADO NA CONDUÇÃO DO VEÍCULO SEM POSSUIR CNH, PPD OU ACC, CONFORME CONSULTA REALIZADA NO SISTEMA PRODESP/RENACH VIA BASE OPERACIONAL. VEÍCULO RETIDO ATÉ APRESENTAÇÃO DE CONDUTOR DEVIDAMENTE HABILITADO.'
+      },
+      {
+        cat: 'ALCOOL_CNH',
+        artigo: 'Art. 162, V • Cód. 504-50',
+        titulo: 'Dirigir com CNH vencida há mais de 30 dias',
+        natureza: 'Gravíssima • Recolhimento da CNH e Retenção',
+        obs: 'CONDUTOR CONDUZIA O VEÍCULO COM CNH Nº [XXXX], CATEGORIA [X], VENCIDA EM [DD/MM/AAAA] (HÁ MAIS DE 30 DIAS). CNH RECOLHIDA MEDIANTE RECIBO E VEÍCULO RETIDO PARA APRESENTAÇÃO DE CONDUTOR HABILITADO.'
+      },
+      {
+        cat: 'ALCOOL_CNH',
+        artigo: 'Art. 162, II • Cód. 502-92',
+        titulo: 'Dirigir com CNH cassada ou com suspensão do direito de dirigir',
+        natureza: 'Gravíssima (3x) • Recolhimento da CNH e Retenção',
+        obs: 'CONDUTOR CONDUZIA O VEÍCULO COM O DIREITO DE DIRIGIR SUSPENSO/CASSADO NO PERÍODO DE [DD/MM/AAAA] A [DD/MM/AAAA], CONFORME CONSULTA NO SISTEMA RENACH. CNH RECOLHIDA E VEÍCULO RETIDO.'
+      },
+      {
+        cat: 'VEICULO',
+        artigo: 'Art. 230, V • Cód. 659-92',
+        titulo: 'Conduzir veículo que não esteja devidamente licenciado',
+        natureza: 'Gravíssima • Remoção do veículo ao pátio',
+        obs: 'VEÍCULO CONDUZIDO COM LICENCIAMENTO ANUAL VENCIDO (ÚLTIMO EXERCÍCIO PAGO: [ANO]), CONFORME CONSULTA PRODESP/RENAVAM. VEÍCULO REMOVIDO AO PÁTIO DE [MUNICÍPIO] CONFORME ARV Nº [XXXX].'
+      },
+      {
+        cat: 'VEICULO',
+        artigo: 'Art. 230, XVIII • Cód. 672-61',
+        titulo: 'Conduzir veículo em mau estado de conservação (pneus/freios)',
+        natureza: 'Grave • Retenção para regularização',
+        obs: 'VEÍCULO TRANSITAVA EM MAU ESTADO DE CONSERVAÇÃO, COMPROMETENDO A SEGURANÇA, APRESENTANDO [PNEU DIANTEIRO/TRASEIRO LADO X COM BANDA DE RODAGEM ABAIXO DO TWI / LONA APARENTE / PARA-BRISA TRINCADO NA ÁREA CRÍTICA].'
+      },
+      {
+        cat: 'VEICULO',
+        artigo: 'Art. 230, XIII • Cód. 667-00',
+        titulo: 'Conduzir veículo com sistema de iluminação ou de sinalização alterados',
+        natureza: 'Grave (5 pts) • Retenção do veículo para regularização',
+        obs: 'VEÍCULO TRANSITAVA COM O SISTEMA DE ILUMINAÇÃO/SINALIZAÇÃO ALTERADO EM DESACORDO COM A RESOLUÇÃO CONTRAN Nº 970/2022: [DESCREVER A ALTERAÇÃO — EX: FARÓIS COM LÂMPADA DE LED/XÊNIO NÃO ORIGINAL DE FÁBRICA / PELÍCULA ESCURECEDORA NAS LANTERNAS / LUZ DE POSIÇÃO EM COR DIVERSA DA PERMITIDA]. VEÍCULO RETIDO PARA REGULARIZAÇÃO.'
+      },
+      {
+        cat: 'VEICULO',
+        artigo: 'Art. 230, IX • Cód. 663-71',
+        titulo: 'Conduzir veículo sem equipamento obrigatório ou ineficiente',
+        natureza: 'Grave • Retenção para regularização',
+        obs: 'VEÍCULO TRANSITAVA COM EQUIPAMENTO OBRIGATÓRIO INOPERANTE/AUSENTE: [EX: LUZ DE FREIO INOPERANTE / LANTERNA TRASEIRA QUEIMADA / AUSÊNCIA DE ESTEPE/TRIÂNGULO].'
+      },
+      {
+        cat: 'VEICULO',
+        artigo: 'Art. 230, XIV • Cód. 668-80',
+        titulo: 'Conduzir veículo com registrador instantâneo (tacógrafo) inoperante/viciado',
+        natureza: 'Grave • Retenção para regularização',
+        obs: 'VEÍCULO COM PESO BRUTO TOTAL SUPERIOR A 4.536 KG / TRANSPORTE DE PASSAGEIROS TRANSITAVA COM CRONOTACÓGRAFO INOPERANTE / SEM DISCO-DIAGRAMA / COM CERTIFICADO DE VERIFICAÇÃO DO INMETRO VENCIDO EM [DD/MM/AAAA].'
+      },
+      {
+        cat: 'MANOBRAS',
+        artigo: 'Art. 203, V • Cód. 596-70',
+        titulo: 'Ultrapassar pela contramão onde houver linha dupla/simples contínua amarela',
+        natureza: 'Gravíssima (5x)',
+        obs: 'VEÍCULO ULTRAPASSOU OUTRO VEÍCULO PELA CONTRAMÃO DE DIREÇÃO NO KM [XXX] DA SP-[XXX], SENTIDO [XXXX], EM TRECHO SINALIZADO COM MARCA VIÁRIA LONGITUDINAL AMARELA CONTÍNUA (PROIBIDO ULTRAPASSAR), VISÍVEL E EM BOM ESTADO.'
+      },
+      {
+        cat: 'MANOBRAS',
+        artigo: 'Art. 193 • Cód. 581-91',
+        titulo: 'Transitar com o veículo em acostamentos, canteiros ou calçadas',
+        natureza: 'Gravíssima (3x)',
+        obs: 'VEÍCULO TRANSITAVA PELO ACOSTAMENTO DA RODOVIA SP-[XXX], KM [XXX], SENTIDO [XXXX], UTILIZANDO-O PARA PROGREDIR NO TRÂNSITO SEM MOTIVO DE FORÇA MAIOR OU EMERGÊNCIA.'
+      },
+      {
+        cat: 'MANOBRAS',
+        artigo: 'Art. 218, I/II/III • Cód. 745-50 / 746-30 / 747-10',
+        titulo: 'Transitar em velocidade superior à máxima permitida',
+        natureza: 'Média / Grave / Gravíssima (3x)',
+        obs: 'VELOCIDADE AFERIDA POR RADAR PORTÁTIL [MARCA/MODELO], SÉRIE [XXXX], CALIBRAÇÃO INMETRO VÁLIDA ATÉ [DD/MM/AAAA]: MEDIDA [XXX] KM/H, CONSIDERADA [XXX] KM/H, EM LOCAL REGULAMENTADO PELA PLACA R-19 PARA [XXX] KM/H.'
+      },
+      {
+        cat: 'MOTO_SEG',
+        artigo: 'Art. 167 • Cód. 518-51',
+        titulo: 'Deixar o condutor ou passageiro de usar o cinto de segurança',
+        natureza: 'Grave • Retenção até colocação do cinto',
+        obs: 'DURANTE FISCALIZAÇÃO / ABORDAGEM NO KM [XXX], CONSTATOU-SE QUE O [CONDUTOR / PASSAGEIRO DO BANCO DIANTEIRO/TRASEIRO] TRANSITAVA SEM UTILIZAR O CINTO DE SEGURANÇA (CINTO RECOLHIDO NA COLUNA / PASSADO ATRÁS DAS COSTAS).'
+      },
+      {
+        cat: 'MOTO_SEG',
+        artigo: 'Art. 244, I • Cód. 703-01',
+        titulo: 'Conduzir motocicleta sem usar capacete de segurança ou viseira/óculos',
+        natureza: 'Gravíssima • Retenção até regularização',
+        obs: 'CONDUTOR CONDUZIA MOTOCICLETA [SEM CAPACETE / COM CAPACETE DESAFIVELADO / SEM VISEIRA OU COM VISEIRA TOTALMENTE LEVANTADA SEM ÓCULOS DE PROTEÇÃO], CONSTATADO NA ABORDAGEM NO KM [XXX].'
+      },
+      {
+        cat: 'MOTO_SEG',
+        artigo: 'Art. 252, § único • Cód. 763-32',
+        titulo: 'Dirigir veículo manuseando ou segurando telefone celular',
+        natureza: 'Gravíssima',
+        obs: 'CONDUTOR VISUALIZADO TRANSITANDO NA RODOVIA ENQUANTO SEGURAVA/MANUSEAVA APARELHO DE TELEFONIA CELULAR COM A MÃO [DIREITA/ESQUERDA], DESVIANDO A ATENÇÃO DA DIREÇÃO.'
+      },
+      {
+        cat: 'CARGA',
+        artigo: 'Art. 231, II, a • Cód. 677-70',
+        titulo: 'Transitar com veículo derramando ou arremessando carga sobre a via',
+        natureza: 'Gravíssima • Retenção para regularização',
+        obs: 'VEÍCULO TRANSITAVA TRANSPORTANDO CARGA DE [TIPO DE CARGA] MAL ACONDICIONADA / SEM LONA DE PROTEÇÃO, DERRAMANDO MATERIAL SOBRE A PISTA DE ROLAMENTO NO KM [XXX], GERANDO RISCO AOS USUÁRIOS.'
+      },
+      {
+        cat: 'CARGA',
+        artigo: 'Art. 176, I • Cód. 527-41',
+        titulo: 'Deixar o condutor envolvido em sinistro com vítima de prestar/providenciar socorro',
+        natureza: 'Gravíssima (5x) • Suspensão do direito de dirigir • Crime Art. 304 CTB',
+        obs: 'CONDUTOR ENVOLVIDO EM SINISTRO DE TRÂNSITO COM VÍTIMA NO KM [XXX] EVADIU-SE DO LOCAL SEM PRESTAR OU PROVIDENCIAR SOCORRO À VÍTIMA, PODENDO FAZÊ-LO SEM RISCO PESSOAL, SENDO IDENTIFICADO POSTERIORMENTE.'
+      },
+      {
+        cat: 'CARGA',
+        artigo: 'Art. 169 • Cód. 520-70',
+        titulo: 'Dirigir sem atenção ou sem os cuidados indispensáveis à segurança',
+        natureza: 'Leve',
+        obs: 'CONDUTOR DIRIGIA SEM ATENÇÃO E SEM OS CUIDADOS INDISPENSÁVEIS À SEGURANÇA DO TRÂNSITO NO KM [XXX], VINDO A [DESCREVER A CONDUTA INSEGURA QUE CAUSOU O RISCO/SINISTRO].'
+      }
+    ];
+
+    const btnTabBo = document.getElementById('btnTabBo');
+    const btnTabCtb = document.getElementById('btnTabCtb');
+    const tabBoContent = document.getElementById('tabBoContent');
+    const tabCtbContent = document.getElementById('tabCtbContent');
+    const ctbSearch = document.getElementById('ctbSearch');
+    const ctbLista = document.getElementById('ctbLista');
+    let categoriaCtbAtual = 'TODOS';
+
+    function trocarAba(aba) {
+      const ehBo = aba === 'BO';
+      btnTabBo.classList.toggle('active', ehBo);
+      btnTabCtb.classList.toggle('active', !ehBo);
+      tabBoContent.classList.toggle('hidden', !ehBo);
+      tabCtbContent.classList.toggle('hidden', ehBo);
+    }
+
+    btnTabBo.addEventListener('click', () => trocarAba('BO'));
+    btnTabCtb.addEventListener('click', () => trocarAba('CTB'));
+
+    function normalizarBusca(txt) {
+      return (txt || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[,.;:•\-/]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function renderizarCtb() {
+      const termoNorm = normalizarBusca(ctbSearch.value);
+      const palavras = termoNorm ? termoNorm.split(' ') : [];
+      ctbLista.innerHTML = '';
+
+      const filtrados = CTB_DADOS.filter((item) => {
+        const bateCat = categoriaCtbAtual === 'TODOS' || item.cat === categoriaCtbAtual;
+        if (!bateCat) return false;
+        if (palavras.length === 0) return true;
+        const tudo = normalizarBusca(`${item.artigo} ${item.titulo} ${item.natureza} ${item.obs}`);
+        return palavras.every((p) => tudo.includes(p));
+      });
+
+      if (filtrados.length === 0) {
+        const vazio = document.createElement('p');
+        vazio.className = 'history-empty';
+        vazio.textContent = 'Nenhuma autuação encontrada para essa busca. Tente o campo de IA acima ou o link do Planalto.';
+        ctbLista.appendChild(vazio);
+        return;
+      }
+
+      filtrados.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'ctb-card';
+
+        const header = document.createElement('div');
+        header.className = 'ctb-header';
+        const art = document.createElement('span');
+        art.className = 'ctb-art';
+        art.textContent = item.artigo;
+        const badge = document.createElement('span');
+        badge.className = 'ctb-badge';
+        badge.textContent = item.natureza;
+        header.appendChild(art);
+        header.appendChild(badge);
+
+        const desc = document.createElement('div');
+        desc.className = 'ctb-desc';
+        desc.textContent = item.titulo;
+
+        const obsBox = document.createElement('div');
+        obsBox.className = 'ctb-obs';
+        obsBox.textContent = `OBS. MODELO (MBFT):
+${item.obs}`;
+
+        const btns = document.createElement('div');
+        btns.className = 'result-buttons';
+
+        const btnCopiarObs = document.createElement('button');
+        btnCopiarObs.type = 'button';
+        btnCopiarObs.className = 'btn-copy';
+        btnCopiarObs.textContent = 'Copiar Observação';
+        btnCopiarObs.addEventListener('click', () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(item.obs)
+              .then(() => mostrarAviso('Observação copiada!'))
+              .catch(() => mostrarAviso('Não foi possível copiar automaticamente.'));
+          }
+        });
+
+        const btnLancarBo = document.createElement('button');
+        btnLancarBo.type = 'button';
+        btnLancarBo.className = 'btn-add';
+        btnLancarBo.textContent = '+ Lançar no BO';
+        btnLancarBo.addEventListener('click', () => {
+          const campoAi = document.getElementById('infracoesAi');
+          const resumoArt = item.artigo.split('•')[0].trim();
+          campoAi.value = campoAi.value.trim() ? `${campoAi.value.trim()}; ${resumoArt} (A.I. Nº )` : `${resumoArt} (A.I. Nº )`;
+          salvarRascunho();
+          mostrarAviso(`${resumoArt} lançado no Bloco 4 do BO!`);
+        });
+
+        btns.appendChild(btnCopiarObs);
+        btns.appendChild(btnLancarBo);
+
+        card.appendChild(header);
+        card.appendChild(desc);
+        card.appendChild(obsBox);
+        card.appendChild(btns);
+        ctbLista.appendChild(card);
+      });
+    }
+
+    ctbSearch.addEventListener('input', renderizarCtb);
+
+    document.querySelectorAll('.ctb-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        categoriaCtbAtual = btn.dataset.cat;
+        renderizarCtb();
+      });
+    });
+
+    const btnCtbIa = document.getElementById('btnCtbIa');
+    const ctbIaResultBox = document.getElementById('ctbIaResultBox');
+    const ctbIaOutput = document.getElementById('ctbIaOutput');
+    const ctbIaKeyBox = document.getElementById('ctbIaKeyBox');
+    const ctbIaApiKeyInput = document.getElementById('ctbIaApiKey');
+    const btnSalvarCtbIaKey = document.getElementById('btnSalvarCtbIaKey');
+
+    function sincronizarVisibilidadeChaveCtb() {
+      const temChave = !!(geminiApiKeyInput.value.trim() || ctbIaApiKeyInput.value.trim());
+      if (ctbIaKeyBox) {
+        ctbIaKeyBox.classList.toggle('hidden', temChave);
+      }
+    }
+
+    btnSalvarCtbIaKey.addEventListener('click', () => {
+      const chave = ctbIaApiKeyInput.value.trim();
+      geminiApiKeyInput.value = chave;
+      try {
+        if (chave) {
+          localStorage.setItem(GEMINI_KEY, chave);
+          mostrarAviso('Chave API salva no aparelho!');
+        } else {
+          localStorage.removeItem(GEMINI_KEY);
+          mostrarAviso('Chave API removida.');
+        }
+      } catch (e) {}
+      sincronizarVisibilidadeChaveCtb();
+    });
+
+    btnCtbIa.addEventListener('click', async () => {
+      const duvida = document.getElementById('ctbIaQuery').value.trim();
+      if (!duvida) {
+        ctbIaOutput.textContent = 'Digite o artigo ou a situação do CTB no campo acima antes de consultar.';
+        ctbIaResultBox.classList.remove('hidden');
+        mostrarAviso('Digite o artigo ou situação do CTB primeiro.');
+        return;
+      }
+      const chave = (ctbIaApiKeyInput.value.trim() || geminiApiKeyInput.value.trim());
+      if (!chave) {
+        if (ctbIaKeyBox) ctbIaKeyBox.classList.remove('hidden');
+        ctbIaOutput.textContent =
+          'Chave API do Gemini não configurada neste aparelho.\n\n' +
+          'Para consultar qualquer artigo com IA:\n' +
+          '1) Gere uma chave gratuita no Google AI Studio (ela começa com AIza...).\n' +
+          '2) Cole a chave no campo acima e clique em "Salvar Chave".';
+        ctbIaResultBox.classList.remove('hidden');
+        mostrarAviso('Cole sua chave API (AIza...) acima para consultar.');
+        return;
+      }
+
+      if (!chave.startsWith('AIza')) {
+        if (ctbIaKeyBox) ctbIaKeyBox.classList.remove('hidden');
+        ctbIaOutput.textContent =
+          'A chave informada não parece ser uma chave padrão do Google AI Studio (elas começam com "AIza...").\n' +
+          'Verifique a chave colada e tente novamente.';
+        ctbIaResultBox.classList.remove('hidden');
+        mostrarAviso('Chave inválida: use uma chave AIza... do Google AI Studio.');
+        return;
+      }
+
+      const orig = btnCtbIa.textContent;
+      btnCtbIa.disabled = true;
+      btnCtbIa.textContent = 'Consultando...';
+      ctbIaOutput.textContent = 'Consultando CTB/MBFT com Gemini...';
+      ctbIaResultBox.classList.remove('hidden');
+
+      const promptCtb =
+        `Você é um especialista em legislação de trânsito brasileira (CTB e MBFT / CONTRAN). Para a consulta abaixo:
+"${duvida}"
+
+Responda de forma objetiva em português com:
+1) Artigo exato do CTB, código de enquadramento, gravidade e medida administrativa.
+2) Modelo pronto de texto para o campo "OBSERVAÇÕES" do Auto de Infração (em MAIÚSCULAS, seguindo o MBFT para evitar anulação/quebra do auto).`;
+
+      try {
+        const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(chave);
+        let resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptCtb }] }],
+            tools: [{ google_search: {} }]
+          })
+        });
+        if (!resp.ok) {
+          resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: promptCtb }] }] })
+          });
+        }
+        if (!resp.ok) {
+          let detalhe = 'HTTP ' + resp.status;
+          try {
+            const errJson = await resp.json();
+            if (errJson && errJson.error && errJson.error.message) {
+              detalhe += ' — ' + errJson.error.message;
+            }
+          } catch (ignored) {}
+          throw new Error(detalhe);
+        }
+        const data = await resp.json();
+        const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+        const txt = Array.isArray(parts) ? parts.map(p => p.text || '').join('\n').trim() : '';
+        if (!txt) throw new Error('Resposta vazia da API');
+        ctbIaOutput.textContent = txt;
+        ctbIaResultBox.classList.remove('hidden');
+      } catch (e) {
+        if (ctbIaKeyBox) ctbIaKeyBox.classList.remove('hidden');
+        ctbIaOutput.textContent =
+          'Não foi possível consultar a IA (' + (e && e.message ? e.message : 'erro de rede') + ').\n\n' +
+          'Verifique se a sua chave API (AIza...) está ativa e se há acesso à internet.';
+        ctbIaResultBox.classList.remove('hidden');
+        mostrarAviso('Erro ao consultar IA. Veja o detalhe na caixa abaixo.');
+      } finally {
+        btnCtbIa.disabled = false;
+        btnCtbIa.textContent = orig;
+      }
+    });
+
+    document.getElementById('btnCopiarCtbIa').addEventListener('click', () => {
+      if (navigator.clipboard && navigator.clipboard.writeText && ctbIaOutput.textContent) {
+        navigator.clipboard.writeText(ctbIaOutput.textContent)
+          .then(() => mostrarAviso('Resposta copiada!'))
+          .catch(() => {});
+      }
+    });
+
     function copiarFallback() {
       boOutput.select();
       document.execCommand('copy');
@@ -2453,7 +3116,11 @@
           aplicarTema(true);
         }
         const chaveSalva = localStorage.getItem(GEMINI_KEY);
-        if (chaveSalva) geminiApiKeyInput.value = chaveSalva;
+        if (chaveSalva) {
+          geminiApiKeyInput.value = chaveSalva;
+          if (ctbIaApiKeyInput) ctbIaApiKeyInput.value = chaveSalva;
+        }
+        sincronizarVisibilidadeChaveCtb();
       } catch (e) {}
 
       if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
@@ -2465,7 +3132,10 @@
       renderizarHistorico();
       const restaurou = carregarRascunho();
       if (!restaurou) {
-        preencherExemplo();
+        adicionarVeiculo({}, false);
+        adicionarVitima({}, false);
+        atualizarVisibilidade();
+        saveStatus.textContent = 'Novo registro — preencha os dados reais';
       }
     });
   </script>
