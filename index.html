@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1e293b">
   <link rel="manifest" href="manifest.json">
-  <title>Gerador de BOe / RAPM + CTB (v16)</title>
+  <title>Gerador de BOe / RAPM + CTB (v17)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -658,13 +658,31 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    .guide-panel { border: 1px solid #93c5fd; background: linear-gradient(135deg, rgba(239,246,255,.9), rgba(255,255,255,.96)); }
+    body.dark .guide-panel { background: #10213a; border-color: #1d4ed8; }
+    .guide-intro, .guide-footnote, .privacy-note { font-size: .88rem; color: #64748b; margin: 6px 0 12px; }
+    body.dark .guide-intro, body.dark .guide-footnote, body.dark .privacy-note { color: #cbd5e1; }
+    .guide-count { font-size: .85rem; font-weight: 700; color: #2563eb; }
+    .guide-progress { height: 8px; border-radius: 20px; background: #dbeafe; overflow: hidden; margin: 10px 0 14px; }
+    .guide-progress span { display:block; width:10%; height:100%; background:#2563eb; transition:width .2s ease; }
+    .guide-controls, .crew-tools, .item-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    .crew-tools { border-top:1px solid #cbd5e1; margin-top:14px; padding-top:12px; }
+    .crew-tools label { flex-basis:100%; font-weight:700; font-size:.9rem; }
+    .crew-tools select { flex:1 1 220px; min-width:180px; }
+    .item-actions { margin-left:auto; }
+    .item-card-header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .privacy-note { margin: 6px 0 0; }
+    .guide-current { outline: 2px solid #3b82f6; outline-offset: 2px; }
+    @media(max-width:600px) { .guide-controls button, .crew-tools button { flex:1 1 100%; } .item-actions { width:100%; margin-left:0; } }
+
   </style>
 </head>
 <body>
   <div class="container">
     <header class="header">
       <div>
-        <h1>Gerador de BOe / RAPM + CTB (v16)</h1>
+        <h1>Gerador de BOe / RAPM + CTB (v17)</h1>
         <p>Preenchimento assistido, validação preventiva, histórico e backup local.</p>
         <span id="saveStatus" class="save-badge">Salvamento automático ativo</span>
       </div>
@@ -718,6 +736,25 @@
           <button type="button" id="btnImportarPadrao" class="btn-primary">Importar Padrão Colado</button>
         </div>
       </div>
+
+      <section class="section-card guide-panel" id="guiaRapido" aria-label="Assistente de preenchimento">
+        <div class="section-title"><span>Assistente de preenchimento</span><span id="guiaEtapa" class="guide-count">Etapa 1 de 10</span></div>
+        <p class="guide-intro">Preencha por etapas. O rascunho é salvo neste aparelho automaticamente. Os campos opcionais continuam disponíveis quando necessários.</p>
+        <div class="guide-progress"><span id="guiaProgresso"></span></div>
+        <div class="guide-controls">
+          <button type="button" id="guiaAnterior" class="btn-secondary" disabled>Etapa anterior</button>
+          <button type="button" id="guiaProxima" class="btn-primary">Próxima etapa</button>
+          <button type="button" id="guiaValidar" class="btn-add">Conferir ocorrência</button>
+        </div>
+        <div class="crew-tools">
+          <label for="equipeSalva">Equipe / Base salvas neste aparelho</label>
+          <select id="equipeSalva"><option value="">Selecione um perfil salvo</option></select>
+          <button type="button" id="salvarEquipe" class="btn-secondary">Salvar equipe atual</button>
+          <button type="button" id="carregarEquipe" class="btn-secondary">Aplicar perfil</button>
+          <button type="button" id="excluirEquipe" class="btn-remove">Excluir perfil</button>
+        </div>
+        <p class="guide-footnote">A seleção de perfil preenche somente equipe, prefixo da viatura, base e município. Não altera dados da ocorrência.</p>
+      </section>
 
       <form id="boForm">
         <!-- Bloco 1: Abertura, Equipe e Local -->
@@ -866,7 +903,7 @@
             <div class="form-group full">
               <div class="label-row">
                 <label for="obsExtras">Observações extras (vítima não identificada, objetos, celulares — opcional)</label>
-                <button type="button" id="btnDitarObs" class="btn-mic">Ditar (Voz)</button>
+                <button type="button" id="btnDitarObs" class="btn-mic">Ditar observações (voz)</button>
               </div>
               <textarea id="obsExtras" spellcheck="true" lang="pt-BR" placeholder="Ex: PRÓXIMO AO CORPO FOI LOCALIZADO APARELHO CELULAR..."></textarea>
             </div>
@@ -890,7 +927,7 @@
 
             <div class="form-group">
               <label for="etilAparelho">Aparelho e Nº Série</label>
-              <input type="text" id="etilAparelho" value="ELEC BAF-300, SÉRIE 05177">
+              <input type="text" id="etilAparelho" placeholder="Informe marca/modelo e número de série do aparelho">
             </div>
 
             <div class="form-group">
@@ -900,7 +937,7 @@
 
             <div class="form-group">
               <label for="etilResultado">Resultado (mg/L ou impossibilidade)</label>
-              <input type="text" id="etilResultado" value="0,00 MG/L DE ÁLCOOL POR LITRO DE AR ALVEOLAR (NEGATIVO)">
+              <input type="text" id="etilResultado" placeholder="Informe o resultado efetivamente obtido ou a justificativa">
               <div class="chips-row">
                 <button type="button" class="chip-btn" data-target="etilResultado" data-value="0,00 MG/L DE ÁLCOOL POR LITRO DE AR ALVEOLAR (NEGATIVO)">0,00 mg/L</button>
                 <button type="button" class="chip-btn" data-target="etilResultado" data-value="RECUSA AO TESTE DO ETILÔMETRO">Recusa</button>
@@ -1237,7 +1274,8 @@
         </div>
         <div class="form-grid">
           <div class="form-group full">
-            <label for="geminiApiKey">Chave API gratuita do Google Gemini (salva apenas neste aparelho)</label>
+            <label for="geminiApiKey">Chave API do Google Gemini (armazenada neste aparelho)</label>
+            <p class="privacy-note">A revisão com IA envia o texto selecionado ao serviço Google Gemini. Não use esse recurso com dados pessoais/sensíveis ou informações policiais restritas sem autorização e observância das regras da instituição. A revisão offline não envia o texto.</p>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <input type="password" id="geminiApiKey" placeholder="Cole aqui sua chave do Google AI Studio (AIza...)" style="flex: 1; min-width: 220px;">
               <button type="button" id="btnSalvarChaveIA" class="btn-secondary">Salvar Chave</button>
@@ -1670,7 +1708,7 @@
       card.innerHTML = `
         <div class="item-card-header">
           <span class="item-titulo">Veículo</span>
-          <button type="button" class="btn-remove">Remover</button>
+          <div class="item-actions"><button type="button" class="btn-add btn-duplicate">Duplicar</button><button type="button" class="btn-remove">Remover</button></div>
         </div>
         <div class="form-grid">
           <div class="form-group">
@@ -1704,6 +1742,15 @@
       card.querySelector('.btn-ditar-dinamica').addEventListener('click', () => {
         iniciarDitado(dinamicaEl);
       });
+      card.querySelector('.btn-duplicate').addEventListener('click', () => {
+        adicionarVeiculo({
+          modelo: card.querySelector('.v-modelo').value,
+          condutor: card.querySelector('.v-condutor').value,
+          sentido: card.querySelector('.v-sentido').value,
+          dinamica: card.querySelector('.v-dinamica').value
+        });
+        mostrarAviso('Veículo duplicado. Edite os dados da nova cópia.');
+      });
 
       card.querySelector('.btn-remove').addEventListener('click', () => {
         if (veiculosList.children.length <= 1) {
@@ -1726,7 +1773,7 @@
       card.innerHTML = `
         <div class="item-card-header">
           <span class="item-titulo">Envolvido / Vítima</span>
-          <button type="button" class="btn-remove">Remover</button>
+          <div class="item-actions"><button type="button" class="btn-add btn-duplicate">Duplicar</button><button type="button" class="btn-remove">Remover</button></div>
         </div>
         <div class="form-grid">
           <div class="form-group">
@@ -1766,6 +1813,14 @@
           destinoEl.focus();
           salvarRascunho();
         });
+      });
+      card.querySelector('.btn-duplicate').addEventListener('click', () => {
+        adicionarVitima({
+          nome: card.querySelector('.p-nome').value,
+          gravidade: card.querySelector('.p-gravidade').value,
+          destino: card.querySelector('.p-destino').value
+        });
+        mostrarAviso('Envolvido duplicado. Edite os dados da nova cópia.');
       });
 
       card.querySelector('.btn-remove').addEventListener('click', () => {
@@ -2300,6 +2355,16 @@
       if (!valor('interdicaoRodovia')) alertas.push('Confirme se houve ou não interdição da rodovia.');
       if (!valor('dataFato')) alertas.push('Data do fato não preenchida.');
       if (!valor('horaFato')) alertas.push('Horário do acionamento não preenchido.');
+      if (valor('dataFato')) {
+        const [ano, mes, dia] = valor('dataFato').split('-').map(Number);
+        const dataInformada = new Date(ano, mes - 1, dia);
+        const hoje = new Date(); hoje.setHours(0,0,0,0);
+        if (Number.isNaN(dataInformada.getTime())) erros.push('Data do fato inválida.');
+        else if (dataInformada > hoje) alertas.push('A data do fato está no futuro. Confirme se está correta.');
+      }
+      if (toggleEtilometro.checked && /0,00|NEGATIVO/i.test(valor('etilResultado')) && !valor('etilTeste')) alertas.push('Resultado de etilômetro negativo informado sem número do teste. Confirme os dados do equipamento e do teste.');
+      if (togglePolicia.checked && periciaStatus.value === 'ACIONADA' && !valor('periciaHorario') && !valor('periciaViatura') && !valor('periciaLaudo')) alertas.push('Perícia consta como acionada, mas não há horário, viatura ou laudo preenchido. Confirme o comparecimento.');
+      if (toggleDestino.checked && destinoTipo.value === 'PATIO' && !valor('patioLocal')) alertas.push('Remoção para pátio: informe o local de destino, se aplicável.');
       if (tipoSelect.value === 'OUTRO' && !valor('tipoOutro')) erros.push('Especifique o tipo de sinistro selecionado como OUTRO.');
       const veiculos = [...veiculosList.querySelectorAll('.veiculo-item')];
       if (!veiculos.some(c => c.querySelector('.v-modelo')?.value.trim())) alertas.push('Nenhum veículo foi detalhado individualmente.');
@@ -2347,7 +2412,7 @@
 
     document.getElementById('btnBackup').addEventListener('click', () => {
       if (!confirm('O backup contém rascunhos e relatórios de ocorrência. Salve o arquivo em local seguro. Deseja continuar?')) return;
-      const chaves = [STORAGE_KEY,DRAFT_KEY,HISTORY_KEY,THEME_KEY];
+      const chaves = [STORAGE_KEY,DRAFT_KEY,HISTORY_KEY,THEME_KEY,'boe_rapm_ctb_equipes_v1'];
       const backup = {produto:'Gerador BOe/RAPM',versao:16,exportadoEm:new Date().toISOString(),dados:{}};
       chaves.forEach(k => { try { const v=localStorage.getItem(k); if(v!==null) backup.dados[k]=v; } catch(e){} });
       baixarArquivo(`backup_gerador_BOe_${dataLocalISO()}.json`,JSON.stringify(backup,null,2),'application/json;charset=utf-8');
@@ -2361,7 +2426,7 @@
       try {
         const backup=JSON.parse(await file.text());
         if(!backup || !backup.dados || typeof backup.dados!=='object') throw new Error('Formato inválido');
-        Object.entries(backup.dados).forEach(([k,v])=>{ if([STORAGE_KEY,DRAFT_KEY,HISTORY_KEY,THEME_KEY].includes(k) && typeof v==='string') localStorage.setItem(k,v); });
+        Object.entries(backup.dados).forEach(([k,v])=>{ if([STORAGE_KEY,DRAFT_KEY,HISTORY_KEY,THEME_KEY,'boe_rapm_ctb_equipes_v1'].includes(k) && typeof v==='string') localStorage.setItem(k,v); });
         location.reload();
       } catch(err) { mostrarAviso('Não foi possível restaurar: arquivo inválido ou incompatível.'); }
       e.target.value='';
@@ -3139,5 +3204,97 @@ Responda de forma objetiva em português com:
       }
     });
   </script>
+
+<script>
+(() => {
+  'use strict';
+  const CREW_KEY = 'boe_rapm_ctb_equipes_v1';
+  const form = document.getElementById('boForm');
+  if (!form) return;
+  const sections = Array.from(form.querySelectorAll(':scope > .section-card')).filter(el => el.id !== 'validacaoBox');
+  let etapa = 0;
+  const $ = (id) => document.getElementById(id);
+  const atualizarGuia = () => {
+    etapa = Math.max(0, Math.min(etapa, sections.length - 1));
+    $('guiaEtapa').textContent = `Etapa ${etapa + 1} de ${sections.length}`;
+    $('guiaProgresso').style.width = `${((etapa + 1) / sections.length) * 100}%`;
+    $('guiaAnterior').disabled = etapa === 0;
+    $('guiaProxima').textContent = etapa === sections.length - 1 ? 'Ir para conferência' : 'Próxima etapa';
+    sections.forEach((el, i) => el.classList.toggle('guide-current', i === etapa));
+  };
+  const irEtapa = (n) => {
+    etapa = Math.max(0, Math.min(n, sections.length - 1));
+    atualizarGuia();
+    sections[etapa].scrollIntoView({behavior:'smooth', block:'start'});
+  };
+  $('guiaAnterior').addEventListener('click', () => irEtapa(etapa - 1));
+  $('guiaProxima').addEventListener('click', () => {
+    if (etapa < sections.length - 1) irEtapa(etapa + 1);
+    else { $('guiaValidar').click(); $('validacaoBox').scrollIntoView({behavior:'smooth',block:'center'}); }
+  });
+  $('guiaValidar').addEventListener('click', () => {
+    $('btnValidar').click();
+  });
+  sections.forEach((section, i) => {
+    const title = section.querySelector('.section-title');
+    if (!title) return;
+    title.addEventListener('dblclick', () => irEtapa(i));
+  });
+  const lerEquipes = () => {
+    try { const x = JSON.parse(localStorage.getItem(CREW_KEY) || '[]'); return Array.isArray(x) ? x : []; }
+    catch (_) { return []; }
+  };
+  const renderEquipes = () => {
+    const select = $('equipeSalva');
+    if (!select) return;
+    const atual = select.value;
+    select.innerHTML = '<option value="">Selecione um perfil salvo</option>';
+    lerEquipes().forEach((e, i) => {
+      const op = document.createElement('option'); op.value = String(i); op.textContent = e.nome || `Equipe ${i+1}`; select.appendChild(op);
+    });
+    if ([...select.options].some(o => o.value === atual)) select.value = atual;
+  };
+  $('salvarEquipe').addEventListener('click', () => {
+    const equipe = {
+      nome: (prompt('Nome para identificar este perfil de equipe/base:') || '').trim(),
+      equipeViatura: $('equipeViatura').value.trim(),
+      viaturaPrefixo: $('viaturaPrefixo').value.trim(),
+      baseOperacional: $('baseOperacional').value.trim(),
+      municipioLocal: $('municipioLocal').value.trim()
+    };
+    if (!equipe.nome) return;
+    if (![equipe.equipeViatura,equipe.viaturaPrefixo,equipe.baseOperacional,equipe.municipioLocal].some(Boolean)) { alert('Preencha ao menos um dado da equipe/base antes de salvar.'); return; }
+    const lista = lerEquipes();
+    const idx = lista.findIndex(x => x.nome.toLocaleLowerCase('pt-BR') === equipe.nome.toLocaleLowerCase('pt-BR'));
+    if (idx >= 0) { if (!confirm('Já existe um perfil com esse nome. Deseja substituir?')) return; lista[idx] = equipe; }
+    else lista.push(equipe);
+    try { localStorage.setItem(CREW_KEY, JSON.stringify(lista)); renderEquipes(); $('equipeSalva').value = String(lista.findIndex(x => x.nome === equipe.nome)); alert('Perfil de equipe salvo somente neste aparelho.'); }
+    catch (_) { alert('Não foi possível salvar. O armazenamento local pode estar cheio ou bloqueado.'); }
+  });
+  $('carregarEquipe').addEventListener('click', () => {
+    const i = Number($('equipeSalva').value); const lista = lerEquipes();
+    if (!Number.isInteger(i) || !lista[i]) { alert('Selecione um perfil salvo.'); return; }
+    ['equipeViatura','viaturaPrefixo','baseOperacional','municipioLocal'].forEach(k => { $(k).value = lista[i][k] || ''; });
+    form.dispatchEvent(new Event('input', {bubbles:true}));
+    alert('Dados da equipe/base aplicados. Confira antes de gerar.');
+  });
+  $('excluirEquipe').addEventListener('click', () => {
+    const i = Number($('equipeSalva').value); const lista = lerEquipes();
+    if (!Number.isInteger(i) || !lista[i]) { alert('Selecione um perfil salvo.'); return; }
+    if (!confirm(`Excluir o perfil "${lista[i].nome}" deste aparelho?`)) return;
+    lista.splice(i,1); localStorage.setItem(CREW_KEY, JSON.stringify(lista)); renderEquipes();
+  });
+  // Update the guide when the user changes sections using normal scrolling.
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(e => e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+      if (visible) { const idx = sections.indexOf(visible.target); if (idx >= 0 && idx !== etapa) { etapa = idx; atualizarGuia(); } }
+    }, {root:null, threshold:[0.2,0.45,0.7]});
+    sections.forEach(el => observer.observe(el));
+  }
+  renderEquipes(); atualizarGuia();
+})();
+</script>
+
 </body>
 </html>
