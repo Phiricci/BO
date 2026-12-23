@@ -1,3300 +1,711 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#1e293b">
-  <link rel="manifest" href="manifest.json">
-  <title>Gerador de BOe / RAPM + CTB (v17)</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
-      line-height: 1.5;
-      padding: 14px;
-      transition: background-color 0.2s, color 0.2s;
-    }
-
-    body.dark {
-      background-color: #020617;
-      color: #e2e8f0;
-    }
-
-    .container {
-      max-width: 880px;
-      margin: 0 auto;
-      background: #ffffff;
-      border-radius: 12px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
-      overflow: hidden;
-      border: 1px solid #e2e8f0;
-    }
-
-    body.dark .container {
-      background: #0f172a;
-      border-color: #1e293b;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
-    }
-
-    .header {
-      background: #1e293b;
-      color: #ffffff;
-      padding: 20px 24px;
-      border-bottom: 4px solid #eab308;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .header h1 {
-      font-size: 1.25rem;
-      font-weight: 700;
-    }
-
-    .header p {
-      font-size: 0.85rem;
-      color: #cbd5e1;
-      margin-top: 3px;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .save-badge {
-      display: inline-block;
-      margin-top: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #86efac;
-      background: rgba(22, 163, 74, 0.2);
-      padding: 3px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(134, 239, 172, 0.35);
-    }
-
-    .content {
-      padding: 22px;
-    }
-
-    .section-card {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-
-    body.dark .section-card {
-      background: #1e293b;
-      border-color: #334155;
-    }
-
-    .section-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #1e293b;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    body.dark .section-title {
-      color: #f8fafc;
-    }
-
-    .toggle-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: #334155;
-      cursor: pointer;
-    }
-
-    body.dark .toggle-label {
-      color: #cbd5e1;
-    }
-
-    .toggle-label input[type="checkbox"] {
-      width: 17px;
-      height: 17px;
-      accent-color: #1d4ed8;
-      cursor: pointer;
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 13px;
-    }
-
-    @media (max-width: 620px) {
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .form-group.full {
-      grid-column: 1 / -1;
-    }
-
-    .label-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    label {
-      font-size: 0.81rem;
-      font-weight: 600;
-      color: #334155;
-    }
-
-    body.dark label {
-      color: #cbd5e1;
-    }
-
-    input[type="text"],
-    input[type="number"],
-    input[type="date"],
-    input[type="time"],
-    input[type="password"],
-    select,
-    textarea {
-      width: 100%;
-      padding: 9px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.91rem;
-      font-family: inherit;
-      color: #0f172a;
-      background: #ffffff;
-      transition: border-color 0.2s;
-    }
-
-    body.dark input[type="text"],
-    body.dark input[type="number"],
-    body.dark input[type="date"],
-    body.dark input[type="time"],
-    body.dark input[type="password"],
-    body.dark select,
-    body.dark textarea {
-      background: #0f172a;
-      color: #f8fafc;
-      border-color: #475569;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: #2563eb;
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 68px;
-    }
-
-    .chips-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
-
-    .chip-btn {
-      background: #e2e8f0;
-      color: #1e293b;
-      border: 1px solid #cbd5e1;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 0.77rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .chip-btn:hover {
-      background: #cbd5e1;
-    }
-
-    body.dark .chip-btn {
-      background: #334155;
-      color: #e2e8f0;
-      border-color: #475569;
-    }
-
-    body.dark .chip-btn:hover {
-      background: #475569;
-    }
-
-    .dynamic-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .item-card {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 14px;
-    }
-
-    body.dark .item-card {
-      background: #0f172a;
-      border-color: #334155;
-    }
-
-    .item-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: #1e40af;
-    }
-
-    body.dark .item-card-header {
-      color: #60a5fa;
-    }
-
-    .sub-box {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px dashed #cbd5e1;
-    }
-
-    body.dark .sub-box {
-      border-top-color: #475569;
-    }
-
-    .hidden {
-      display: none;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 6px;
-      margin-bottom: 20px;
-    }
-
-    button {
-      padding: 10px 16px;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s, transform 0.1s;
-    }
-
-    button:active {
-      transform: scale(0.98);
-    }
-
-    .btn-primary {
-      background: #1d4ed8;
-      color: #ffffff;
-      flex: 1;
-      min-width: 170px;
-    }
-
-    .btn-primary:hover {
-      background: #1e40af;
-    }
-
-    .btn-secondary {
-      background: #e2e8f0;
-      color: #1e293b;
-    }
-
-    .btn-secondary:hover {
-      background: #cbd5e1;
-    }
-
-    body.dark .btn-secondary {
-      background: #334155;
-      color: #f8fafc;
-    }
-
-    body.dark .btn-secondary:hover {
-      background: #475569;
-    }
-
-    .btn-save {
-      background: #eab308;
-      color: #0f172a;
-      font-size: 0.82rem;
-      padding: 8px 13px;
-    }
-
-    .btn-save:hover {
-      background: #ca8a04;
-    }
-
-    .btn-dark-toggle {
-      background: #334155;
-      color: #f8fafc;
-      font-size: 0.81rem;
-      padding: 8px 12px;
-      border: 1px solid #475569;
-    }
-
-    .btn-dark-toggle:hover {
-      background: #475569;
-    }
-
-    .btn-add {
-      background: #dbeafe;
-      color: #1e40af;
-      font-size: 0.81rem;
-      padding: 7px 12px;
-    }
-
-    .btn-add:hover {
-      background: #bfdbfe;
-    }
-
-    .btn-mic {
-      background: #ede9fe;
-      color: #5b21b6;
-      font-size: 0.75rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-
-    .btn-mic:hover {
-      background: #ddd6fe;
-    }
-
-    body.dark .btn-mic {
-      background: #4c1d95;
-      color: #ede9fe;
-    }
-
-    .btn-remove {
-      background: #fee2e2;
-      color: #b91c1c;
-      font-size: 0.77rem;
-      padding: 5px 10px;
-    }
-
-    .btn-remove:hover {
-      background: #fecaca;
-    }
-
-    .btn-copy {
-      background: #0f766e;
-      color: #ffffff;
-      font-size: 0.84rem;
-      padding: 8px 13px;
-    }
-
-    .btn-copy:hover {
-      background: #115e59;
-    }
-
-    .btn-whatsapp {
-      background: #16a34a;
-      color: #ffffff;
-      font-size: 0.84rem;
-      padding: 8px 13px;
-    }
-
-    .btn-whatsapp:hover {
-      background: #15803d;
-    }
-
-    .result-box {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 18px;
-    }
-
-    body.dark .result-box {
-      background: #1e293b;
-      border-color: #334155;
-    }
-
-    .result-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .result-header h2 {
-      font-size: 1rem;
-      color: #1e293b;
-    }
-
-    body.dark .result-header h2 {
-      color: #f8fafc;
-    }
-
-    .result-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    #boOutput {
-      background: #ffffff;
-      min-height: 340px;
-      font-family: "Courier New", Courier, monospace;
-      font-size: 0.84rem;
-      line-height: 1.5;
-    }
-
-    body.dark #boOutput {
-      background: #020617;
-      color: #e2e8f0;
-    }
-
-    .history-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .history-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.83rem;
-      flex-wrap: wrap;
-    }
-
-    body.dark .history-item {
-      background: #0f172a;
-      border-color: #334155;
-    }
-
-    .history-meta {
-      color: #334155;
-      font-weight: 600;
-    }
-
-    body.dark .history-meta {
-      color: #e2e8f0;
-    }
-
-    .history-empty {
-      font-size: 0.84rem;
-      color: #64748b;
-    }
-
-    .tabs-bar {
-      display: flex;
-      background: #e2e8f0;
-      border-bottom: 1px solid #cbd5e1;
-    }
-
-    body.dark .tabs-bar {
-      background: #0f172a;
-      border-bottom-color: #334155;
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 13px 16px;
-      border: none;
-      border-radius: 0;
-      background: transparent;
-      color: #475569;
-      font-size: 0.94rem;
-      font-weight: 700;
-      cursor: pointer;
-      border-bottom: 3px solid transparent;
-    }
-
-    .tab-btn.active {
-      background: #ffffff;
-      color: #1d4ed8;
-      border-bottom-color: #1d4ed8;
-    }
-
-    body.dark .tab-btn {
-      color: #94a3b8;
-    }
-
-    body.dark .tab-btn.active {
-      background: #1e293b;
-      color: #60a5fa;
-      border-bottom-color: #60a5fa;
-    }
-
-    .ctb-card {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-
-    body.dark .ctb-card {
-      background: #0f172a;
-      border-color: #334155;
-    }
-
-    .ctb-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 6px;
-    }
-
-    .ctb-art {
-      font-size: 0.96rem;
-      font-weight: 700;
-      color: #1e40af;
-    }
-
-    body.dark .ctb-art {
-      color: #60a5fa;
-    }
-
-    .ctb-badge {
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: #fef3c7;
-      color: #92400e;
-    }
-
-    body.dark .ctb-badge {
-      background: #78350f;
-      color: #fde68a;
-    }
-
-    .ctb-desc {
-      font-size: 0.87rem;
-      margin-bottom: 8px;
-      color: #334155;
-    }
-
-    body.dark .ctb-desc {
-      color: #cbd5e1;
-    }
-
-    .ctb-obs {
-      background: #f8fafc;
-      border-left: 3px solid #0f766e;
-      padding: 9px 11px;
-      border-radius: 6px;
-      font-size: 0.82rem;
-      font-family: "Courier New", Courier, monospace;
-      color: #0f172a;
-      margin-bottom: 10px;
-      white-space: pre-wrap;
-    }
-
-    body.dark .ctb-obs {
-      background: #1e293b;
-      color: #e2e8f0;
-      border-left-color: #14b8a6;
-    }
-
-    .toast {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      z-index: 9999;
-      max-width: 92vw;
-      text-align: center;
-      transform: translateX(-50%) translateY(-20px);
-      background: #0f172a;
-      color: #ffffff;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 0.875rem;
-      font-weight: 500;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s, transform 0.25s;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-      border: 1px solid #334155;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .guide-panel { border: 1px solid #93c5fd; background: linear-gradient(135deg, rgba(239,246,255,.9), rgba(255,255,255,.96)); }
-    body.dark .guide-panel { background: #10213a; border-color: #1d4ed8; }
-    .guide-intro, .guide-footnote, .privacy-note { font-size: .88rem; color: #64748b; margin: 6px 0 12px; }
-    body.dark .guide-intro, body.dark .guide-footnote, body.dark .privacy-note { color: #cbd5e1; }
-    .guide-count { font-size: .85rem; font-weight: 700; color: #2563eb; }
-    .guide-progress { height: 8px; border-radius: 20px; background: #dbeafe; overflow: hidden; margin: 10px 0 14px; }
-    .guide-progress span { display:block; width:10%; height:100%; background:#2563eb; transition:width .2s ease; }
-    .guide-controls, .crew-tools, .item-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-    .crew-tools { border-top:1px solid #cbd5e1; margin-top:14px; padding-top:12px; }
-    .crew-tools label { flex-basis:100%; font-weight:700; font-size:.9rem; }
-    .crew-tools select { flex:1 1 220px; min-width:180px; }
-    .item-actions { margin-left:auto; }
-    .item-card-header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-    .privacy-note { margin: 6px 0 0; }
-    .guide-current { outline: 2px solid #3b82f6; outline-offset: 2px; }
-    @media(max-width:600px) { .guide-controls button, .crew-tools button { flex:1 1 100%; } .item-actions { width:100%; margin-left:0; } }
-
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<!-- Bloqueia qualquer envio de dados para fora da página -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#1f5c43">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<title>BO Rápido</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef0ee;--card:#fff;--ink:#1a211d;--mut:#5b665f;--line:#cfd6d1;--ac:#1f5c43;--acink:#fff;--warn:#9a3b00;--warnbg:#ffe9d6;--chip:#e5ece8}
+@media (prefers-color-scheme:dark){:root{--bg:#131715;--card:#1c211e;--ink:#e8ede9;--mut:#9eaaa3;--line:#37403b;--ac:#7cc9a4;--acink:#0d1f16;--warn:#ffb27a;--warnbg:#43260f;--chip:#29312d}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+header{max-width:1280px;margin:auto;padding:18px 16px 6px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:1.35rem;margin:0}
+main{max-width:1280px;margin:auto;padding:8px 16px;display:grid;gap:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+h2{font-size:1.05rem;margin:0 0 10px}
+h3{font-size:.95rem;margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px 12px}
+.w{grid-column:1/-1}
+label{display:block;font-size:.86rem;color:var(--mut);margin-bottom:3px}
+input:not([type=checkbox]),select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:9px 10px;min-height:44px;text-transform:uppercase}
+textarea{min-height:88px;resize:vertical}
+::placeholder{text-transform:none;color:var(--mut);opacity:.75}
+:focus-visible{outline:3px solid var(--ac);outline-offset:1px}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px}
+.ck input{width:22px;height:22px;flex:none;accent-color:var(--ac)}
+.ck label{margin:0;color:var(--ink);font-size:1rem}
+.tip{font-size:.86rem;color:var(--mut);margin:4px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:7px;background:var(--chip);color:var(--ink);padding:9px 14px;min-height:44px}
+.chips button{font-size:.84rem;padding:5px 10px;min-height:36px;text-align:left}
+button.p{background:var(--ac);color:var(--acink);border-color:var(--ac);font-weight:600}
+.item{border-top:1px solid var(--line);padding:12px 0}
+.ih{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ih button{min-height:36px;padding:4px 10px;font-size:.86rem}
+#out{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92rem}
+mark{background:var(--warnbg);color:var(--warn);font-weight:600;border-radius:3px;padding:0 2px}
+#pend{margin-bottom:12px}
+#pend button{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.bar{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:8px;justify-content:center;z-index:5}
+.bar button{flex:1;max-width:220px;padding:9px 6px}
+#toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:6;width:max-content;max-width:90vw}
+header div{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+dialog{width:min(620px,calc(100vw - 24px));max-height:85vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.fr{display:inline-flex}.fr button:first-child{border-radius:7px 0 0 7px;border-color:var(--ac)}.fr button:last-child{border-radius:0 7px 7px 0;border-left:0;border-color:var(--ac)}
+.chips .sv{background:none;border-style:dashed}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.bo{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.bo>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.bo small{display:block;color:var(--mut)}
+#erro{max-width:1280px;margin:auto;padding:0 16px}
+@media(min-width:960px){main{grid-template-columns:1.1fr 1fr;align-items:start}#prev{position:sticky;top:12px;max-height:calc(100vh - 110px);overflow:auto}#ver{display:none}}
+</style>
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <div>
-        <h1>Gerador de BOe / RAPM + CTB (v17)</h1>
-        <p>Preenchimento assistido, validação preventiva, histórico e backup local.</p>
-        <span id="saveStatus" class="save-badge">Salvamento automático ativo</span>
-      </div>
-      <div class="header-actions">
-        <button type="button" id="btnModoEscuro" class="btn-dark-toggle">Modo Escuro</button>
-        <button type="button" id="btnBaixarApp" class="btn-dark-toggle">Baixar index.html</button>
-        <button type="button" id="btnBaixarSw" class="btn-dark-toggle">Baixar sw.js</button>
-        <button type="button" id="btnBaixarManifest" class="btn-dark-toggle">Baixar manifest.json</button>
-        <button type="button" id="btnCompartilharPadrao" class="btn-dark-toggle">Compartilhar Padrão</button>
-        <button type="button" id="btnSalvarPadrao" class="btn-save">Salvar Padrão da Base</button>
-        <button type="button" id="btnBackup" class="btn-dark-toggle">Backup dos dados</button>
-        <button type="button" id="btnRestaurarBackup" class="btn-dark-toggle">Restaurar backup</button>
-        <input type="file" id="arquivoBackup" accept="application/json,.json" class="hidden">
-      </div>
-    </header>
-
-    <nav class="tabs-bar">
-      <button type="button" id="btnTabBo" class="tab-btn active">1. Gerador de BOe</button>
-      <button type="button" id="btnTabCtb" class="tab-btn">2. CTB e Obs. de A.I.</button>
-    </nav>
-
-    <main class="content" id="tabBoContent">
-      <!-- Perfis de Ocorrência Pronta -->
-      <div class="section-card">
-        <div class="section-title">
-          <span>Perfis de Ocorrência Pronta (1 toque para configurar os blocos)</span>
-        </div>
-        <div class="chips-row" style="margin-top: 0;">
-          <button type="button" class="chip-btn perfil-btn" data-perfil="COLISAO_VITIMA">Colisão c/ Vítima</button>
-          <button type="button" class="chip-btn perfil-btn" data-perfil="AUTOLESAO">Autolesão / Liberação</button>
-          <button type="button" class="chip-btn perfil-btn" data-perfil="FATAL">Sinistro Fatal (Preservação)</button>
-          <button type="button" class="chip-btn perfil-btn" data-perfil="SEM_VITIMA">Sem Vítima (Simples)</button>
-          <button type="button" class="chip-btn perfil-btn" data-perfil="EMBRIAGUEZ">Prisão Art. 306 CTB</button>
-        </div>
-      </div>
-
-      <!-- Modal Compartilhar / Importar Padrão -->
-      <div id="modalPadrao" class="section-card hidden">
-        <div class="section-title">
-          <span>Compartilhar ou Importar Padrão da Base</span>
-          <button type="button" id="btnFecharModalPadrao" class="btn-remove">Fechar</button>
-        </div>
-        <div class="form-grid">
-          <div class="form-group full">
-            <label for="padraoJsonBox">Código do seu padrão (copie para enviar a um colega, ou cole o de alguém e clique em Importar)</label>
-            <textarea id="padraoJsonBox" placeholder="Clique em 'Gerar e Copiar Meu Padrão' ou cole um código recebido aqui..."></textarea>
-          </div>
-        </div>
-        <div class="actions" style="margin-bottom: 0; margin-top: 10px;">
-          <button type="button" id="btnExportarPadrao" class="btn-copy">Gerar e Copiar Meu Padrão</button>
-          <button type="button" id="btnImportarPadrao" class="btn-primary">Importar Padrão Colado</button>
-        </div>
-      </div>
-
-      <section class="section-card guide-panel" id="guiaRapido" aria-label="Assistente de preenchimento">
-        <div class="section-title"><span>Assistente de preenchimento</span><span id="guiaEtapa" class="guide-count">Etapa 1 de 10</span></div>
-        <p class="guide-intro">Preencha por etapas. O rascunho é salvo neste aparelho automaticamente. Os campos opcionais continuam disponíveis quando necessários.</p>
-        <div class="guide-progress"><span id="guiaProgresso"></span></div>
-        <div class="guide-controls">
-          <button type="button" id="guiaAnterior" class="btn-secondary" disabled>Etapa anterior</button>
-          <button type="button" id="guiaProxima" class="btn-primary">Próxima etapa</button>
-          <button type="button" id="guiaValidar" class="btn-add">Conferir ocorrência</button>
-        </div>
-        <div class="crew-tools">
-          <label for="equipeSalva">Equipe / Base salvas neste aparelho</label>
-          <select id="equipeSalva"><option value="">Selecione um perfil salvo</option></select>
-          <button type="button" id="salvarEquipe" class="btn-secondary">Salvar equipe atual</button>
-          <button type="button" id="carregarEquipe" class="btn-secondary">Aplicar perfil</button>
-          <button type="button" id="excluirEquipe" class="btn-remove">Excluir perfil</button>
-        </div>
-        <p class="guide-footnote">A seleção de perfil preenche somente equipe, prefixo da viatura, base e município. Não altera dados da ocorrência.</p>
-      </section>
-
-      <form id="boForm">
-        <!-- Bloco 1: Abertura, Equipe e Local -->
-        <div class="section-card">
-          <div class="section-title">
-            <span>1. Equipe, Acionamento e Local (RAPM)</span>
-            <button type="button" id="btnAgora" class="btn-add">Usar Data/Hora Agora</button>
-          </div>
-          <div class="form-grid">
-            <div class="form-group full">
-              <label class="toggle-label">
-                <input type="checkbox" id="toggleAberturaLegal" checked>
-                Incluir abertura legal padrão (Art. 144 CF/88 c/c Art. 1º, § 5º do CTB)
-              </label>
-            </div>
-
-            <div class="form-group">
-              <label for="equipeViatura">Equipe (Posto/Grad, RE e Nome)</label>
-              <input type="text" id="equipeViatura" placeholder="Ex: CB PM 000000-0 FULANO E SD PM 000000-1 BELTRANO">
-            </div>
-
-            <div class="form-group">
-              <label for="viaturaPrefixo">Prefixo da Viatura</label>
-              <input type="text" id="viaturaPrefixo" placeholder="Ex: R-04412">
-            </div>
-
-            <div class="form-group">
-              <label for="dataFato">Data do fato</label>
-              <input type="date" id="dataFato">
-            </div>
-
-            <div class="form-group">
-              <label for="horaFato">Hora aproximada do acionamento</label>
-              <input type="time" id="horaFato">
-            </div>
-
-            <div class="form-group">
-              <label for="baseOperacional">Base Operacional / PDR</label>
-              <input type="text" id="baseOperacional" placeholder="Ex: LIMEIRA/SP" required>
-            </div>
-
-            <div class="form-group">
-              <label for="municipioLocal">Município do sinistro</label>
-              <input type="text" id="municipioLocal" placeholder="Ex: LIMEIRA/SP">
-            </div>
-
-            <div class="form-group">
-              <label for="comVitima">Gravidade</label>
-              <select id="comVitima">
-                <option value="" selected disabled>SELECIONE A GRAVIDADE</option>
-                <option value="COM VÍTIMA">COM VÍTIMA</option>
-                <option value="SEM VÍTIMA">SEM VÍTIMA</option>
-                <option value="COM VÍTIMA FATAL">COM VÍTIMA FATAL</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="tipo">Tipo de Sinistro</label>
-              <select id="tipo">
-                <option value="" selected disabled>SELECIONE O TIPO</option>
-                <option value="COLISÃO TRASEIRA">COLISÃO TRASEIRA</option>
-                <option value="COLISÃO FRONTAL">COLISÃO FRONTAL</option>
-                <option value="COLISÃO LATERAL">COLISÃO LATERAL</option>
-                <option value="ABALROAMENTO TRANSVERSAL">ABALROAMENTO TRANSVERSAL</option>
-                <option value="ENGAVETAMENTO">ENGAVETAMENTO</option>
-                <option value="CHOQUE CONTRA OBJETO FIXO">CHOQUE CONTRA OBJETO FIXO</option>
-                <option value="AUTO LESÃO SEGUIDA DE TOMBAMENTO">AUTO LESÃO SEGUIDA DE TOMBAMENTO</option>
-                <option value="SAÍDA DE PISTA">SAÍDA DE PISTA</option>
-                <option value="CAPOTAMENTO">CAPOTAMENTO</option>
-                <option value="TOMBAMENTO">TOMBAMENTO</option>
-                <option value="QUEDA DE MOTOCICLETA">QUEDA DE MOTOCICLETA</option>
-                <option value="ATROPELAMENTO DE PEDESTRE">ATROPELAMENTO DE PEDESTRE</option>
-                <option value="ATROPELAMENTO DE ANIMAL">ATROPELAMENTO DE ANIMAL</option>
-                <option value="OUTRO">OUTRO (DIGITAR)</option>
-              </select>
-            </div>
-
-            <div class="form-group hidden" id="tipoOutroBox">
-              <label for="tipoOutro">Especifique o tipo de sinistro</label>
-              <input type="text" id="tipoOutro" placeholder="Ex: INCÊNDIO EM VEÍCULO">
-            </div>
-
-            <div class="form-group full">
-              <label for="localRodovia">SP, Rodovia, KM e Sentido</label>
-              <input type="text" id="localRodovia" placeholder="Ex: SP-330, RODOVIA ANHANGUERA, KM 149+700, SENTIDO SUL" required>
-              <div class="chips-row">
-                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-330, RODOVIA ANHANGUERA, KM , SENTIDO ">SP-330 Anhanguera</button>
-                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-348, RODOVIA DOS BANDEIRANTES, KM , SENTIDO ">SP-348 Bandeirantes</button>
-                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-147, RODOVIA DEP. LAÉRCIO CORTE, KM , SENTIDO ">SP-147 Limeira-Mogi</button>
-                <button type="button" class="chip-btn" data-target="localRodovia" data-value="SP-304, RODOVIA LUIZ DE QUEIROZ, KM , SENTIDO ">SP-304 Luiz de Queiroz</button>
-              </div>
-            </div>
-
-            <div class="form-group full">
-              <label for="veiculosResumo">Resumo dos veículos envolvidos</label>
-              <input type="text" id="veiculosResumo" placeholder="Ex: UMA MOTOCICLETA E UM CAMINHÃO" required>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bloco 2: Veículos, Dinâmica e Vestígios -->
-        <div class="section-card">
-          <div class="section-title">
-            <span>2. Veículos, Dinâmica e Vestígios</span>
-            <button type="button" id="btnAddVeiculo" class="btn-add">+ Adicionar Veículo</button>
-          </div>
-          <div id="veiculosList" class="dynamic-list"></div>
-
-          <div class="form-grid" style="margin-top: 12px;">
-            <div class="form-group full">
-              <label for="vestigiosObras">Vestígios (frenagem, óleo), obras viárias ou RAIA nº (opcional)</label>
-              <textarea id="vestigiosObras" placeholder="Ex: MARCA DE FRENAGEM DE 10M; OBRAS VIÁRIAS DA EMPRESA...; RAIA Nº..."></textarea>
-            </div>
-
-            <div class="form-group">
-              <label for="interdicaoRodovia">Interdição da rodovia</label>
-              <select id="interdicaoRodovia">
-                <option value="" selected disabled>SELECIONE A SITUAÇÃO</option>
-                <option value="NÃO HOUVE INTERDIÇÃO DE RODOVIA.">NÃO HOUVE INTERDIÇÃO</option>
-                <option value="HOUVE INTERDIÇÃO PARCIAL DA RODOVIA.">INTERDIÇÃO PARCIAL</option>
-                <option value="HOUVE INTERDIÇÃO TOTAL DA RODOVIA.">INTERDIÇÃO TOTAL</option>
-              </select>
-            </div>
-
-            <div class="form-group" style="justify-content: flex-end;">
-              <label class="toggle-label">
-                <input type="checkbox" id="toggleCroqui">
-                Croqui elaborado e anexo como imagem (5.1)
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bloco 3: Envolvidos e Vítimas -->
-        <div class="section-card">
-          <div class="section-title">
-            <span>3. Envolvidos, Vítimas e Socorro</span>
-            <button type="button" id="btnAddVitima" class="btn-add">+ Adicionar Pessoa/Vítima</button>
-          </div>
-          <div id="vitimasList" class="dynamic-list"></div>
-          <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px;">
-            <label class="toggle-label">
-              <input type="checkbox" id="toggleMorteEvidente">
-              Morte evidente no local (sem atendimento médico / local preservado para perícia)
-            </label>
-            <div class="form-group full">
-              <div class="label-row">
-                <label for="obsExtras">Observações extras (vítima não identificada, objetos, celulares — opcional)</label>
-                <button type="button" id="btnDitarObs" class="btn-mic">Ditar observações (voz)</button>
-              </div>
-              <textarea id="obsExtras" spellcheck="true" lang="pt-BR" placeholder="Ex: PRÓXIMO AO CORPO FOI LOCALIZADO APARELHO CELULAR..."></textarea>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bloco 4: Etilômetro, Inteligência, Tacógrafo e Odômetro -->
-        <div class="section-card">
-          <div class="section-title">
-            <span>4. Etilômetro, Tacógrafo, Odômetro e Consultas</span>
-            <label class="toggle-label">
-              <input type="checkbox" id="toggleEtilometro">
-              Incluir etilômetro
-            </label>
-          </div>
-          <div id="etilometroBox" class="form-grid" style="margin-bottom: 12px;">
-            <div class="form-group">
-              <label for="etilCondutor">Condutor submetido</label>
-              <input type="text" id="etilCondutor" placeholder="Ex: JOÃO DA SILVA">
-            </div>
-
-            <div class="form-group">
-              <label for="etilAparelho">Aparelho e Nº Série</label>
-              <input type="text" id="etilAparelho" placeholder="Informe marca/modelo e número de série do aparelho">
-            </div>
-
-            <div class="form-group">
-              <label for="etilTeste">Nº do Teste</label>
-              <input type="text" id="etilTeste" placeholder="Ex: 000743">
-            </div>
-
-            <div class="form-group">
-              <label for="etilResultado">Resultado (mg/L ou impossibilidade)</label>
-              <input type="text" id="etilResultado" placeholder="Informe o resultado efetivamente obtido ou a justificativa">
-              <div class="chips-row">
-                <button type="button" class="chip-btn" data-target="etilResultado" data-value="0,00 MG/L DE ÁLCOOL POR LITRO DE AR ALVEOLAR (NEGATIVO)">0,00 mg/L</button>
-                <button type="button" class="chip-btn" data-target="etilResultado" data-value="RECUSA AO TESTE DO ETILÔMETRO">Recusa</button>
-                <button type="button" class="chip-btn" data-target="etilResultado" data-value="NÃO SUBMETIDO POR TER SIDO SOCORRIDO / SOB CUIDADOS MÉDICOS">Socorrido</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="tacografo">Cronotacógrafo (opcional)</label>
-              <input type="text" id="tacografo" placeholder="Ex: VEÍCULO 1: 80 KM/H / NÃO FOI POSSÍVEL AFERIR DEVIDO...">
-            </div>
-
-            <div class="form-group">
-              <label for="odometro">Odômetro dos veículos (opcional)</label>
-              <input type="text" id="odometro" placeholder="Ex: VEÍCULO 01: 425028 KM; VEÍCULO 02: DANIFICADO.">
-            </div>
-
-            <div class="form-group">
-              <label for="infracoesAi">Infrações constatadas / A.I. nº (opcional)</label>
-              <input type="text" id="infracoesAi" placeholder="Ex: VEÍCULO 01: A.I. Nº 000000">
-            </div>
-
-            <div class="form-group" style="justify-content: flex-end;">
-              <label class="toggle-label">
-                <input type="checkbox" id="toggleConsultasPm">
-                Partes/veículos consultados via Inteligência PM
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bloco 5: Sinalização R-19 -->
-        <div class="section-card">
-          <div class="section-title">
-            <span>5. Sinalização (Placa R-19)</span>
-            <label class="toggle-label">
-              <input type="checkbox" id="toggleR19">
-              Incluir este bloco
-            </label>
-          </div>
-          <div id="r19Box" class="form-grid">
-            <div class="form-group full">
-              <label for="r19Km">KM, SP e Sentido da Placa R-19</label>
-              <input type="text" id="r19Km" placeholder="Ex: KM 091+500 DA SP-330, SENTIDO LESTE">
-            </div>
-
-            <div class="form-group">
-              <label for="velLeve">Velocidade Leves (km/h)</label>
-              <input type="number" id="velLeve" value="100">
-            </div>
-
-            <div class="form-group">
-              <label for="velPesado">Velocidade Pesados (km/h)</label>
-              <input type="number" id="velPesado" value="80">
-            </div>
-          </div>
-        </div>
-
-        <!-- Bloco 6: Destino do Veículo, Pertences e Carga -->
-        <div class="section-card">
-          <div class="section-title">
-            <span>6. Destino do Veículo, Pertences e Carga</span>
-            <label class="toggle-label">
-              <input type="checkbox" id="toggleDestino">
-              Incluir este bloco
-            </label>
-          </div>
-          <div id="destinoBox" class="form-grid">
-            <div class="form-group full">
-              <label for="destinoTipo">Tipo de destinação</label>
-              <select id="destinoTipo">
-                <option value="PATIO">RECOLHIDO AO PÁTIO (ARV / D.E.R)</option>
-                <option value="LIBERADO">PERMANECEU SOB RESPONSABILIDADE / LIBERADO</option>
-              </select>
-            </div>
-
-            <div class="form-group full" id="patioFields">
-              <div class="form-grid">
-                <div class="form-group full">
-                  <label for="patioVeiculo">Veículo / Placa removido</label>
-                  <input type="text" id="patioVeiculo" placeholder="Ex: MOTOCICLETA PLACA XYZ9E87">
-                </div>
-                <div class="form-group full">
-                  <label for="patioLocal">Pátio e Município</label>
-                  <input type="text" id="patioLocal" placeholder="Ex: PÁTIO DE APREENSÃO DE CORDEIRÓPOLIS/SP">
-                  <div class="chips-row">
-                    <button type="button" class="chip-btn" data-target="patioLocal" data-value="PÁTIO DE APREENSÃO DE VEÍCULOS DE CORDEIRÓPOLIS/SP">Pátio Cordeirópolis</button>
-                    <button type="button" class="chip-btn" data-target="patioLocal" data-value="PÁTIO DE APREENSÃO DE VEÍCULOS DE LIMEIRA/SP">Pátio Limeira</button>
-                    <button type="button" class="chip-btn" data-target="patioLocal" data-value="PÁTIO DE APREENSÃO DE VEÍCULOS DE AMERICANA/SP">Pátio Americana</button>
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label for="patioArve">ARV / ARV-e nº</label>
-                  <input type="text" id="patioArve" placeholder="Ex: 10143568">
-                </div>
-                <div class="form-group">
-                  <label for="patioDer">Protocolo D.E.R (opcional)</label>
-                  <input type="text" id="patioDer" placeholder="Ex: 2026651936">
-                </div>
-                <div class="form-group full">
-                  <label for="patioMotivo">Motivo do recolhimento</label>
-                  <input type="text" id="patioMotivo" placeholder="Ex: POR NÃO HAVER RESPONSÁVEL PARA LIBERAÇÃO">
-                </div>
-              </div>
-            </div>
-
-            <div class="form-group full hidden" id="liberadoFields">
-              <div class="form-group full">
-                <label for="liberadoTexto">Responsável (nome, documento/CNH e orientações)</label>
-                <textarea id="liberadoTexto" placeholder="Ex: VEÍCULO PERMANECEU SOB RESPONSABILIDADE DO SR. FULANO, RG/CNH 000000, ORIENTADO QUANTO À RETIRADA."></textarea>
-              </div>
-            </div>
-
-            <div class="form-group full">
-              <label for="pertencesCarga">Pertences ou Nota Fiscal de Carga (opcional — deixe padrão se não houver)</label>
-              <input type="text" id="pertencesCarga" placeholder="Ex: NÃO HOUVE PERTENCES A RELACIONAR.">
-            </div>
-          </div>
-        </div>
-
-        <!-- Bloco 7: Apoios no Local -->
-        <div class="section-card">
-          <div class="section-title">
-            <span>7. Apoios no Local (PMRv, Bombeiros, Concessionária/DER, USA)</span>
-            <label class="toggle-label">
-              <input type="checkbox" id="toggleApoios">
-              Incluir este bloco
-            </label>
-          </div>
-          <div id="apoiosBox" class="form-grid">
-            <div class="form-group full">
-              <label for="apoioPmrv">Viatura(s) PMRv em apoio</label>
-              <input type="text" id="apoioPmrv" placeholder="Ex: VIATURA R-04406 (SUBTEN PM E SD PM)">
-            </div>
-            <div class="form-group">
-              <label for="apoioBombeiros">Bombeiros (opcional)</label>
-              <input type="text" id="apoioBombeiros" placeholder="Ex: UR-16101">
-            </div>
-            <div class="form-group">
-              <label for="apoioUsa">USA / SAMU (opcional)</label>
-              <input type="text" id="apoioUsa" placeholder="Ex: USA-1079 COM MÉDICO CRM 000000">
-            </div>
-            <div class="form-group full">
-              <label for="apoioConc">Concessionária / DER (encarregado, viaturas e Evento nº)</label>
-              <input type="text" id="apoioConc" placeholder="Ex: INTERVIAS — IT-0622, GL-0622, AB-0622 (EVENTO Nº 4182)">
-              <div class="chips-row">
-                <button type="button" class="chip-btn" data-target="apoioConc" data-value="INTERVIAS — IT-, GL-, AB- (EVENTO Nº )">Intervias</button>
-                <button type="button" class="chip-btn" data-target="apoioConc" data-value="CCR AUTOBAN — IT-, GL-, AB- (EVENTO Nº )">CCR AutoBan</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bloco 8: Polícia Judiciária e Perícia -->
-        <div class="section-card">
-          <div class="section-title">
-            <span>8. Polícia Judiciária e Perícia Técnica</span>
-            <label class="toggle-label">
-              <input type="checkbox" id="togglePolicia">
-              Incluir este bloco
-            </label>
-          </div>
-          <div id="policiaBox" class="form-grid">
-            <div class="form-group full">
-              <label for="dpLocal">Delegacia / Plantão Policial</label>
-              <input type="text" id="dpLocal" placeholder="Ex: PLANTÃO DE POLÍCIA JUDICIÁRIA DE LIMEIRA">
-              <div class="chips-row">
-                <button type="button" class="chip-btn" data-target="dpLocal" data-value="PLANTÃO DE POLÍCIA JUDICIÁRIA DE LIMEIRA">Plantão Limeira</button>
-                <button type="button" class="chip-btn" data-target="dpLocal" data-value="DISTRITO POLICIAL DE SANTA BÁRBARA D'OESTE-SP">DP Santa Bárbara</button>
-                <button type="button" class="chip-btn" data-target="dpLocal" data-value="DISTRITO POLICIAL DE CORDEIRÓPOLIS-SP">DP Cordeirópolis</button>
-                <button type="button" class="chip-btn" data-target="dpLocal" data-value="PLANTÃO POLICIAL DE AMERICANA-SP">Plantão Americana</button>
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="dpAutoridade">Delegado / Escrivão</label>
-              <input type="text" id="dpAutoridade" placeholder="Ex: DELEGADO DR. FULANO">
-            </div>
-            <div class="form-group">
-              <label for="numeroBopc">Nº do BO-PC / RDO (opcional)</label>
-              <input type="text" id="numeroBopc" placeholder="Ex: LW8588-1/2026">
-            </div>
-            <div class="form-group full">
-              <label for="periciaStatus">Situação da Perícia Técnica</label>
-              <select id="periciaStatus">
-                <option value="NAO_INFORMADA" selected>SITUAÇÃO NÃO INFORMADA</option>
-                <option value="ACIONADA">PERÍCIA ACIONADA E COMPARECEU NO LOCAL</option>
-                <option value="RECUSADA">PERÍCIA RECUSADA / DISPENSADA PELO DELEGADO</option>
-              </select>
-            </div>
-            <div class="form-group full" id="periciaDetalhesBox">
-              <div class="form-grid">
-                <div class="form-group">
-                  <label for="periciaHorario">Horário chegada / saída</label>
-                  <input type="text" id="periciaHorario" placeholder="Ex: CHEGADA 07H10MIN">
-                </div>
-                <div class="form-group">
-                  <label for="periciaViatura">Viatura, Perito e Fotógrafo</label>
-                  <input type="text" id="periciaViatura" placeholder="Ex: VIATURA S-1238, PERITO E FOTÓGRAFO">
-                </div>
-                <div class="form-group full">
-                  <label for="periciaLaudo">Nº do Laudo / Protocolo Pericial</label>
-                  <input type="text" id="periciaLaudo" placeholder="Ex: L650/2026">
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bloco 9: Módulos Especiais do BOe (Opcional) -->
-        <div class="section-card">
-          <div class="section-title">
-            <span>9. Módulos Especiais (Marque apenas se houver na ocorrência)</span>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 10px;">
-            <label class="toggle-label">
-              <input type="checkbox" id="modLocalPrejudicado">
-              Local Prejudicado (Art. 1º da Lei 5.970/73)
-            </label>
-            <div id="boxLocalPrejudicado" class="form-group hidden">
-              <label for="motivoPrejudicado">Motivo que prejudicou o local</label>
-              <input type="text" id="motivoPrejudicado" placeholder="Ex: VEÍCULOS RETIRADOS DA VIA ANTES DA CHEGADA DA EQUIPE PARA DESOBSTRUÇÃO E SEGURANÇA VIÁRIA.">
-            </div>
-
-            <label class="toggle-label">
-              <input type="checkbox" id="modRes057">
-              Resolução SSP 057/2015 (Encaminhamento via e-mail / Dispensa)
-            </label>
-            <div id="boxRes057" class="form-group hidden">
-              <label for="textoRes057">Dados do responsável / parentesco ou quem dispensou</label>
-              <input type="text" id="textoRes057" placeholder="Ex: DADOS FORNECIDOS POR SR(A). FULANO (GRAU DE PARENTESCO).">
-            </div>
-
-            <label class="toggle-label">
-              <input type="checkbox" id="modFlagrante">
-              Prisão em Flagrante (Art. 306 CTB — Embriaguez / Direitos / Algemas)
-            </label>
-            <div id="boxFlagrante" class="sub-box hidden">
-              <div class="form-grid">
-                <div class="form-group">
-                  <label for="flagranteCondutor">Condutor preso</label>
-                  <input type="text" id="flagranteCondutor" placeholder="Ex: SR. FULANO DE TAL">
-                </div>
-                <div class="form-group">
-                  <label for="flagranteHospital">Hospital / Médico (se houve socorro)</label>
-                  <input type="text" id="flagranteHospital" placeholder="Ex: PS MUNICIPAL, DR. BELTRANO CRM 000000">
-                </div>
-                <div class="form-group full">
-                  <label class="toggle-label">
-                    <input type="checkbox" id="flagranteAlgemas">
-                    Houve resistência / uso de algemas (Súmula Vinculante nº 11 STF)
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <label class="toggle-label">
-              <input type="checkbox" id="modProdutosPerigosos">
-              Produtos Perigosos (ARD / CIV / CIPP / ARTESP / CETESB)
-            </label>
-            <div id="boxProdutosPerigosos" class="sub-box hidden">
-              <div class="form-grid">
-                <div class="form-group">
-                  <label for="ppCiv">CIV nº e ARD nº</label>
-                  <input type="text" id="ppCiv" placeholder="Ex: CIV Nº 000000 PELO ARD Nº 0000">
-                </div>
-                <div class="form-group">
-                  <label for="ppCipp">CIPP nº e ARD nº</label>
-                  <input type="text" id="ppCipp" placeholder="Ex: CIPP Nº 000000 PELO ARD Nº 0000">
-                </div>
-                <div class="form-group full">
-                  <label for="ppOrgaos">Agentes ARTESP / CETESB / outros órgãos</label>
-                  <input type="text" id="ppOrgaos" placeholder="Ex: ARTESP E EQUIPE DA CETESB (SR. FULANO)">
-                </div>
-              </div>
-            </div>
-
-            <label class="toggle-label">
-              <input type="checkbox" id="modOutrosEspeciais">
-              Outros (Ônibus, Danos ao Patrimônio, Agente Público)
-            </label>
-            <div id="boxOutrosEspeciais" class="form-group hidden">
-              <label for="textoOutrosEspeciais">Detalhes adicionais (linha de ônibus, patrimônio danificado, RE/arma de agente público)</label>
-              <textarea id="textoOutrosEspeciais" placeholder="Ex: ÔNIBUS DA EMPRESA X, LINHA INTERESTADUAL... / DANOS NA DEFENSA METÁLICA..."></textarea>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bloco 10: Encerramento -->
-        <div class="section-card">
-          <div class="section-title">10. Encerramento e Registros Finais</div>
-          <div class="form-grid">
-            <div class="form-group full">
-              <label for="numeroPri">Número no Programa Policiamento Rodoviário Inteligente (opcional)</label>
-              <input type="text" id="numeroPri" placeholder="Ex: 2026001234">
-            </div>
-            <div class="form-group full">
-              <label class="toggle-label">
-                <input type="checkbox" id="toggleArt299">
-                Incluir ciência do Artigo 299 do Código Penal Brasileiro
-              </label>
-            </div>
-            <div class="form-group full">
-              <label class="toggle-label">
-                <input type="checkbox" id="toggleInstabilidade">
-                Incluir observação de instabilidade do sistema
-              </label>
-            </div>
-            <div class="form-group full">
-              <label class="toggle-label">
-                <input type="checkbox" id="toggleEraOQueHavia" checked>
-                Finalizar com "ERA O QUE HAVIA A RELATAR."
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div class="actions">
-          <button type="submit" class="btn-primary">Gerar Relatório Completo</button>
-          <button type="button" id="btnValidar" class="btn-secondary">Validar antes de gerar</button>
-          <button type="button" id="btnExemplo" class="btn-secondary">Preencher Exemplo</button>
-          <button type="button" id="btnLimpar" class="btn-secondary">Novo BO (Limpar)</button>
-        </div>
-        <div id="validacaoBox" class="section-card hidden" aria-live="polite" style="margin-top:10px;">
-          <div class="section-title">Conferência da ocorrência</div>
-          <ul id="validacaoLista" style="padding-left:20px; display:grid; gap:6px;"></ul>
-        </div>
-      </form>
-
-      <section class="section-card">
-        <div class="section-title">
-          <span>Revisão Inteligente com IA (Opcional — Requer Internet)</span>
-        </div>
-        <div class="form-grid">
-          <div class="form-group full">
-            <label for="geminiApiKey">Chave API do Google Gemini (armazenada neste aparelho)</label>
-            <p class="privacy-note">A revisão com IA envia o texto selecionado ao serviço Google Gemini. Não use esse recurso com dados pessoais/sensíveis ou informações policiais restritas sem autorização e observância das regras da instituição. A revisão offline não envia o texto.</p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <input type="password" id="geminiApiKey" placeholder="Cole aqui sua chave do Google AI Studio (AIza...)" style="flex: 1; min-width: 220px;">
-              <button type="button" id="btnSalvarChaveIA" class="btn-secondary">Salvar Chave</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="result-box">
-        <div class="result-header">
-          <h2>Texto do BO Gerado</h2>
-          <div class="result-buttons">
-            <button type="button" id="btnCorrigirPt" class="btn-add">Revisar Offline</button>
-            <button type="button" id="btnRevisarIA" class="btn-mic">Revisar c/ IA (Gemini)</button>
-            <button type="button" id="btnCopiar" class="btn-copy">Copiar Texto</button>
-            <button type="button" id="btnWhatsApp" class="btn-whatsapp">Enviar p/ WhatsApp</button>
-            <button type="button" id="btnBaixarTxt" class="btn-secondary">Baixar .TXT</button>
-          </div>
-        </div>
-        <textarea id="boOutput" spellcheck="true" lang="pt-BR" placeholder="O relatório completo aparecerá aqui (você também pode editar direto aqui)..."></textarea>
-      </section>
-
-      <section class="section-card">
-        <div class="section-title">
-          <span>Histórico Local (Últimos 50 BOs gerados neste aparelho)</span>
-          <button type="button" id="btnLimparHistorico" class="btn-remove">Limpar Histórico</button>
-        </div>
-        <div id="historyList" class="history-list"></div>
-      </section>
-    </main>
-
-    <section class="content hidden" id="tabCtbContent">
-      <div class="section-card">
-        <div class="section-title">
-          <span>Consulta Rápida CTB + Modelos de Observação (MBFT)</span>
-          <a href="https://www.planalto.gov.br/ccivil_03/leis/l9503compilado.htm" target="_blank" rel="noopener noreferrer" class="chip-btn" style="text-decoration: none;">Abrir CTB Completo (Planalto)</a>
-        </div>
-        <div class="form-grid">
-          <div class="form-group full">
-            <label for="ctbSearch">Buscar por artigo, código ou palavra-chave</label>
-            <input type="text" id="ctbSearch" placeholder="Ex: 165, etilômetro, cinto, capacete, ultrapassagem, licenciamento, pneu...">
-            <div class="chips-row">
-              <button type="button" class="chip-btn ctb-cat-btn" data-cat="TODOS">Todos</button>
-              <button type="button" class="chip-btn ctb-cat-btn" data-cat="ALCOOL_CNH">Álcool / CNH</button>
-              <button type="button" class="chip-btn ctb-cat-btn" data-cat="MANOBRAS">Ultrapassagem / Vel.</button>
-              <button type="button" class="chip-btn ctb-cat-btn" data-cat="VEICULO">Veículo / Equip.</button>
-              <button type="button" class="chip-btn ctb-cat-btn" data-cat="MOTO_SEG">Moto / Cinto / Celular</button>
-              <button type="button" class="chip-btn ctb-cat-btn" data-cat="CARGA">Carga / Sinistro</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <div class="section-title">
-          <span>Consultar Qualquer Artigo do CTB com IA + Busca Google</span>
-        </div>
-        <div class="form-grid">
-          <div id="ctbIaKeyBox" class="form-group full">
-            <label for="ctbIaApiKey">Chave API do Google Gemini (AIza...) — salva neste aparelho</label>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <input type="password" id="ctbIaApiKey" placeholder="Cole sua chave do Google AI Studio (AIza...)" style="flex: 1; min-width: 210px;">
-              <button type="button" id="btnSalvarCtbIaKey" class="btn-secondary" style="padding: 9px 14px; font-size: 0.84rem;">Salvar Chave</button>
-            </div>
-          </div>
-          <div class="form-group full">
-            <label for="ctbIaQuery">Digite o artigo ou situação (ex: Art. 193 canteiro central, ou transporte irregular)</label>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <input type="text" id="ctbIaQuery" placeholder="Ex: Art. 193 transitar pelo canteiro central" style="flex: 1; min-width: 220px;">
-              <button type="button" id="btnCtbIa" class="btn-mic" style="padding: 9px 14px; font-size: 0.84rem;">Consultar c/ IA</button>
-            </div>
-          </div>
-          <div id="ctbIaResultBox" class="form-group full hidden">
-            <div class="ctb-obs" id="ctbIaOutput"></div>
-            <div class="result-buttons">
-              <button type="button" id="btnCopiarCtbIa" class="btn-copy">Copiar Resposta</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="ctbLista"></div>
-    </section>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
-  <script>
-    const STORAGE_KEY = 'pmrv_bo_padrao_v12';
-    const DRAFT_KEY = 'pmrv_bo_rascunho_v16';
-    const HISTORY_KEY = 'pmrv_bo_historico_v12';
-    const THEME_KEY = 'pmrv_bo_tema_v12';
-    const GEMINI_KEY = 'pmrv_bo_gemini_key_v12';
-
-    const STATIC_INPUT_IDS = [
-      'equipeViatura', 'viaturaPrefixo', 'dataFato', 'horaFato', 'baseOperacional',
-      'municipioLocal', 'comVitima', 'tipo', 'tipoOutro', 'localRodovia',
-      'veiculosResumo', 'vestigiosObras', 'interdicaoRodovia', 'obsExtras',
-      'etilCondutor', 'etilAparelho', 'etilTeste', 'etilResultado',
-      'tacografo', 'odometro', 'infracoesAi', 'r19Km', 'velLeve', 'velPesado',
-      'destinoTipo', 'patioVeiculo', 'patioLocal', 'patioArve', 'patioDer',
-      'patioMotivo', 'liberadoTexto', 'pertencesCarga', 'apoioPmrv',
-      'apoioBombeiros', 'apoioUsa', 'apoioConc', 'dpLocal', 'dpAutoridade',
-      'numeroBopc', 'periciaStatus', 'periciaHorario', 'periciaViatura',
-      'periciaLaudo', 'motivoPrejudicado', 'textoRes057', 'flagranteCondutor',
-      'flagranteHospital', 'ppCiv', 'ppCipp', 'ppOrgaos', 'textoOutrosEspeciais',
-      'numeroPri'
-    ];
-
-    const STATIC_CHECKBOX_IDS = [
-      'toggleAberturaLegal', 'toggleCroqui', 'toggleMorteEvidente',
-      'toggleEtilometro', 'toggleConsultasPm', 'toggleR19', 'toggleDestino',
-      'toggleApoios', 'togglePolicia', 'modLocalPrejudicado', 'modRes057',
-      'modFlagrante', 'flagranteAlgemas', 'modProdutosPerigosos',
-      'modOutrosEspeciais', 'toggleArt299', 'toggleInstabilidade',
-      'toggleEraOQueHavia'
-    ];
-
-    const form = document.getElementById('boForm');
-    const boOutput = document.getElementById('boOutput');
-    const toast = document.getElementById('toast');
-    const saveStatus = document.getElementById('saveStatus');
-    const historyList = document.getElementById('historyList');
-    const btnModoEscuro = document.getElementById('btnModoEscuro');
-    const geminiApiKeyInput = document.getElementById('geminiApiKey');
-    const btnRevisarIA = document.getElementById('btnRevisarIA');
-
-    const tipoSelect = document.getElementById('tipo');
-    const tipoOutroBox = document.getElementById('tipoOutroBox');
-    const tipoOutroInput = document.getElementById('tipoOutro');
-
-    const veiculosList = document.getElementById('veiculosList');
-    const vitimasList = document.getElementById('vitimasList');
-
-    const toggleEtilometro = document.getElementById('toggleEtilometro');
-    const etilometroBox = document.getElementById('etilometroBox');
-    const toggleR19 = document.getElementById('toggleR19');
-    const r19Box = document.getElementById('r19Box');
-    const toggleDestino = document.getElementById('toggleDestino');
-    const destinoBox = document.getElementById('destinoBox');
-    const destinoTipo = document.getElementById('destinoTipo');
-    const patioFields = document.getElementById('patioFields');
-    const liberadoFields = document.getElementById('liberadoFields');
-    const toggleApoios = document.getElementById('toggleApoios');
-    const apoiosBox = document.getElementById('apoiosBox');
-    const togglePolicia = document.getElementById('togglePolicia');
-    const policiaBox = document.getElementById('policiaBox');
-    const periciaStatus = document.getElementById('periciaStatus');
-    const periciaDetalhesBox = document.getElementById('periciaDetalhesBox');
-
-    const modLocalPrejudicado = document.getElementById('modLocalPrejudicado');
-    const boxLocalPrejudicado = document.getElementById('boxLocalPrejudicado');
-    const modRes057 = document.getElementById('modRes057');
-    const boxRes057 = document.getElementById('boxRes057');
-    const modFlagrante = document.getElementById('modFlagrante');
-    const boxFlagrante = document.getElementById('boxFlagrante');
-    const modProdutosPerigosos = document.getElementById('modProdutosPerigosos');
-    const boxProdutosPerigosos = document.getElementById('boxProdutosPerigosos');
-    const modOutrosEspeciais = document.getElementById('modOutrosEspeciais');
-    const boxOutrosEspeciais = document.getElementById('boxOutrosEspeciais');
-
-    function mostrarAviso(mensagem) {
-      toast.textContent = mensagem;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2700);
-    }
-
-    function aplicarTema(escuro) {
-      document.body.classList.toggle('dark', escuro);
-      btnModoEscuro.textContent = escuro ? 'Modo Claro' : 'Modo Escuro';
-    }
-
-    btnModoEscuro.addEventListener('click', () => {
-      const novoEscuro = !document.body.classList.contains('dark');
-      aplicarTema(novoEscuro);
-      try {
-        localStorage.setItem(THEME_KEY, novoEscuro ? 'dark' : 'light');
-      } catch (e) {}
-    });
-
-    function baixarArquivo(nome, conteudo, mime) {
-      const blob = new Blob([conteudo], { type: mime });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = nome;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(link.href);
-    }
-
-    document.getElementById('btnBaixarApp').addEventListener('click', () => {
-      baixarArquivo('index.html', '<!DOCTYPE html>\n' + document.documentElement.outerHTML, 'text/html;charset=utf-8');
-      mostrarAviso('index.html baixado!');
-    });
-
-    document.getElementById('btnBaixarSw').addEventListener('click', () => {
-      const swCode = [
-        "const CACHE_NAME = 'bo-pmrv-cache-v16';",
-        "const ASSETS = ['./', './index.html', './manifest.json'];",
-        "self.addEventListener('install', (e) => {",
-        "  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));",
-        "  self.skipWaiting();",
-        "});",
-        "self.addEventListener('activate', (e) => {",
-        "  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));",
-        "  self.clients.claim();",
-        "});",
-        "self.addEventListener('fetch', (e) => {",
-        "  if (e.request.method !== 'GET') return;",
-        "  e.respondWith(caches.match(e.request).then((cached) => cached || fetch(e.request)));",
-        "});"
-      ].join('\n');
-      baixarArquivo('sw.js', swCode, 'application/javascript;charset=utf-8');
-      mostrarAviso('sw.js baixado!');
-    });
-
-    document.getElementById('btnBaixarManifest').addEventListener('click', () => {
-      const svgIcon = "data:image/svg+xml," + encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#1e293b"/><rect x="0" y="156" width="192" height="14" fill="#eab308"/><text x="96" y="114" font-family="Arial,sans-serif" font-size="72" font-weight="bold" fill="#ffffff" text-anchor="middle">BO</text></svg>'
-      );
-      const manifestObj = {
-        name: 'Gerador de BOe / RAPM Rodoviário',
-        short_name: 'BOe PMRv',
-        start_url: './index.html',
-        display: 'standalone',
-        background_color: '#0f172a',
-        theme_color: '#1e293b',
-        icons: [
-          { src: svgIcon, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' }
-        ]
-      };
-      baixarArquivo('manifest.json', JSON.stringify(manifestObj, null, 2), 'application/json;charset=utf-8');
-      mostrarAviso('manifest.json baixado! Suba junto com index.html e sw.js.');
-    });
-
-    function iniciarDitado(campoTexto) {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        mostrarAviso('Use o microfone do teclado do celular para ditar.');
-        campoTexto.focus();
-        return;
-      }
-      const rec = new SpeechRec();
-      rec.lang = 'pt-BR';
-      rec.interimResults = false;
-      rec.onstart = () => mostrarAviso('Ouvindo... pode falar!');
-      rec.onresult = (event) => {
-        const fala = event.results[0][0].transcript;
-        campoTexto.value = campoTexto.value ? `${campoTexto.value.trim()} ${fala}` : fala;
-        salvarRascunho();
-        mostrarAviso('Texto ditado adicionado!');
-      };
-      rec.onerror = () => mostrarAviso('Microfone bloqueado aqui; use o mic do teclado.');
-      rec.start();
-    }
-
-    document.getElementById('btnDitarObs').addEventListener('click', () => {
-      iniciarDitado(document.getElementById('obsExtras'));
-    });
-
-    document.getElementById('btnAgora').addEventListener('click', () => {
-      const agora = new Date();
-      document.getElementById('dataFato').value = dataLocalISO(agora);
-      document.getElementById('horaFato').value = agora.toTimeString().slice(0, 5);
-      salvarRascunho();
-      mostrarAviso('Data e hora atual preenchidas!');
-    });
-
-    document.querySelectorAll('.chip-btn[data-target]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const input = document.getElementById(btn.dataset.target);
-        if (!input) return;
-        input.value = btn.dataset.value;
-        input.focus();
-        salvarRascunho();
-      });
-    });
-
-    function dataLocalISO(data = new Date()) {
-      const ano = data.getFullYear();
-      const mes = String(data.getMonth() + 1).padStart(2, '0');
-      const dia = String(data.getDate()).padStart(2, '0');
-      return `${ano}-${mes}-${dia}`;
-    }
-
-    function formatarDataBR(dataISO) {
-      if (!dataISO) return '';
-      const [ano, mes, dia] = dataISO.split('-');
-      return `${dia}/${mes}/${ano}`;
-    }
-
-    function formatarHoraPM(hora) {
-      if (!hora) return '';
-      const [h, m] = hora.split(':');
-      return `${h}H${m}MIN`;
-    }
-
-    function atualizarVisibilidade() {
-      tipoOutroBox.classList.toggle('hidden', tipoSelect.value !== 'OUTRO');
-      etilometroBox.classList.toggle('hidden', !toggleEtilometro.checked);
-      r19Box.classList.toggle('hidden', !toggleR19.checked);
-      destinoBox.classList.toggle('hidden', !toggleDestino.checked);
-      patioFields.classList.toggle('hidden', destinoTipo.value !== 'PATIO');
-      liberadoFields.classList.toggle('hidden', destinoTipo.value !== 'LIBERADO');
-      apoiosBox.classList.toggle('hidden', !toggleApoios.checked);
-      policiaBox.classList.toggle('hidden', !togglePolicia.checked);
-      periciaDetalhesBox.classList.toggle('hidden', periciaStatus.value !== 'ACIONADA');
-
-      boxLocalPrejudicado.classList.toggle('hidden', !modLocalPrejudicado.checked);
-      boxRes057.classList.toggle('hidden', !modRes057.checked);
-      boxFlagrante.classList.toggle('hidden', !modFlagrante.checked);
-      boxProdutosPerigosos.classList.toggle('hidden', !modProdutosPerigosos.checked);
-      boxOutrosEspeciais.classList.toggle('hidden', !modOutrosEspeciais.checked);
-    }
-
-    [
-      tipoSelect, toggleEtilometro, toggleR19, toggleDestino, destinoTipo,
-      toggleApoios, togglePolicia, periciaStatus, modLocalPrejudicado,
-      modRes057, modFlagrante, modProdutosPerigosos, modOutrosEspeciais
-    ].forEach((el) => el.addEventListener('change', atualizarVisibilidade));
-
-    function renumerarBlocos() {
-      veiculosList.querySelectorAll('.veiculo-item').forEach((card, idx) => {
-        card.querySelector('.item-titulo').textContent = `Veículo ${idx + 1}`;
-      });
-      vitimasList.querySelectorAll('.vitima-item').forEach((card, idx) => {
-        card.querySelector('.item-titulo').textContent = `Envolvido / Vítima ${idx + 1}`;
-      });
-    }
-
-    function salvarRascunho() {
-      const rascunho = {
-        inputs: {},
-        checkboxes: {},
-        veiculos: [],
-        vitimas: [],
-        boOutput: boOutput.value
-      };
-
-      STATIC_INPUT_IDS.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) rascunho.inputs[id] = el.value;
-      });
-
-      STATIC_CHECKBOX_IDS.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) rascunho.checkboxes[id] = el.checked;
-      });
-
-      veiculosList.querySelectorAll('.veiculo-item').forEach((card) => {
-        rascunho.veiculos.push({
-          modelo: card.querySelector('.v-modelo').value,
-          condutor: card.querySelector('.v-condutor').value,
-          sentido: card.querySelector('.v-sentido').value,
-          dinamica: card.querySelector('.v-dinamica').value
-        });
-      });
-
-      vitimasList.querySelectorAll('.vitima-item').forEach((card) => {
-        rascunho.vitimas.push({
-          nome: card.querySelector('.p-nome').value,
-          gravidade: card.querySelector('.p-gravidade').value,
-          destino: card.querySelector('.p-destino').value
-        });
-      });
-
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(rascunho));
-        const agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        saveStatus.textContent = `Rascunho salvo automaticamente às ${agora}`;
-      } catch (e) {
-        saveStatus.textContent = 'Salvamento local indisponível';
-      }
-    }
-
-    function carregarRascunho() {
-      try {
-        const salvo = localStorage.getItem(DRAFT_KEY);
-        if (!salvo) return false;
-        const rascunho = JSON.parse(salvo);
-
-        if (rascunho.inputs) {
-          STATIC_INPUT_IDS.forEach((id) => {
-            const el = document.getElementById(id);
-            if (el && rascunho.inputs[id] !== undefined) {
-              el.value = rascunho.inputs[id];
-            }
-          });
-        }
-
-        if (rascunho.checkboxes) {
-          STATIC_CHECKBOX_IDS.forEach((id) => {
-            const el = document.getElementById(id);
-            if (el && rascunho.checkboxes[id] !== undefined) {
-              el.checked = rascunho.checkboxes[id];
-            }
-          });
-        }
-
-        veiculosList.innerHTML = '';
-        if (rascunho.veiculos && rascunho.veiculos.length > 0) {
-          rascunho.veiculos.forEach((v) => adicionarVeiculo(v, false));
-        } else {
-          adicionarVeiculo({}, false);
-        }
-
-        vitimasList.innerHTML = '';
-        if (rascunho.vitimas && rascunho.vitimas.length > 0) {
-          rascunho.vitimas.forEach((p) => adicionarVitima(p, false));
-        } else {
-          adicionarVitima({}, false);
-        }
-
-        if (rascunho.boOutput) {
-          boOutput.value = rascunho.boOutput;
-        }
-
-        atualizarVisibilidade();
-        saveStatus.textContent = 'Rascunho anterior restaurado';
-        return true;
-      } catch (e) {
-        return false;
-      }
-    }
-
-    function adicionarVeiculo(dados = {}, salvar = true) {
-      const card = document.createElement('div');
-      card.className = 'item-card veiculo-item';
-      card.innerHTML = `
-        <div class="item-card-header">
-          <span class="item-titulo">Veículo</span>
-          <div class="item-actions"><button type="button" class="btn-add btn-duplicate">Duplicar</button><button type="button" class="btn-remove">Remover</button></div>
-        </div>
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Marca/Modelo e Placa</label>
-            <input type="text" class="v-modelo" placeholder="Ex: M.B/L1317, PLACA ABC1D23">
-          </div>
-          <div class="form-group">
-            <label>Condutor</label>
-            <input type="text" class="v-condutor" placeholder="Ex: SR. JOÃO DA SILVA">
-          </div>
-          <div class="form-group full">
-            <label>Sentido da Rodovia</label>
-            <input type="text" class="v-sentido" placeholder="Ex: LIMEIRA A COSMÓPOLIS">
-          </div>
-          <div class="form-group full">
-            <div class="label-row">
-              <label>Dinâmica / Relato</label>
-              <button type="button" class="btn-mic btn-ditar-dinamica">Ditar (Voz)</button>
-            </div>
-            <textarea class="v-dinamica" spellcheck="true" lang="pt-BR" placeholder="Ex: TRANSITAVA PELA FAIXA DA DIREITA QUANDO..."></textarea>
-          </div>
-        </div>
-      `;
-
-      card.querySelector('.v-modelo').value = dados.modelo || '';
-      card.querySelector('.v-condutor').value = dados.condutor || '';
-      card.querySelector('.v-sentido').value = dados.sentido || '';
-      const dinamicaEl = card.querySelector('.v-dinamica');
-      dinamicaEl.value = dados.dinamica || '';
-
-      card.querySelector('.btn-ditar-dinamica').addEventListener('click', () => {
-        iniciarDitado(dinamicaEl);
-      });
-      card.querySelector('.btn-duplicate').addEventListener('click', () => {
-        adicionarVeiculo({
-          modelo: card.querySelector('.v-modelo').value,
-          condutor: card.querySelector('.v-condutor').value,
-          sentido: card.querySelector('.v-sentido').value,
-          dinamica: card.querySelector('.v-dinamica').value
-        });
-        mostrarAviso('Veículo duplicado. Edite os dados da nova cópia.');
-      });
-
-      card.querySelector('.btn-remove').addEventListener('click', () => {
-        if (veiculosList.children.length <= 1) {
-          mostrarAviso('Mantenha pelo menos 1 veículo.');
-          return;
-        }
-        card.remove();
-        renumerarBlocos();
-        salvarRascunho();
-      });
-
-      veiculosList.appendChild(card);
-      renumerarBlocos();
-      if (salvar) salvarRascunho();
-    }
-
-    function adicionarVitima(dados = {}, salvar = true) {
-      const card = document.createElement('div');
-      card.className = 'item-card vitima-item';
-      card.innerHTML = `
-        <div class="item-card-header">
-          <span class="item-titulo">Envolvido / Vítima</span>
-          <div class="item-actions"><button type="button" class="btn-add btn-duplicate">Duplicar</button><button type="button" class="btn-remove">Remover</button></div>
-        </div>
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Nome / Identificação</label>
-            <input type="text" class="p-nome" placeholder="Ex: CONDUTOR CARLOS SOUZA / VÍTIMA NÃO IDENTIFICADA">
-          </div>
-          <div class="form-group">
-            <label>Gravidade</label>
-            <select class="p-gravidade">
-              <option value="NÃO SOFREU FERIMENTOS">SEM FERIMENTOS</option>
-              <option value="SOFREU FERIMENTOS DE NATUREZA LEVE">FERIMENTOS LEVES</option>
-              <option value="SOFREU FERIMENTOS DE NATUREZA GRAVE">FERIMENTOS GRAVES</option>
-              <option value="ENTROU EM ÓBITO NO LOCAL (MORTE EVIDENTE)">ÓBITO NO LOCAL (MORTE EVIDENTE)</option>
-            </select>
-          </div>
-          <div class="form-group full">
-            <label>Atendimento / Destino / Recusa</label>
-            <input type="text" class="p-destino" placeholder="Ex: PREENCHEU RECUSA / SOCORRIDO PELA AB-0622 PARA SANTA CASA.">
-            <div class="chips-row">
-              <button type="button" class="chip-btn chip-destino" data-val="PREENCHEU RECUSA NO ATENDIMENTO MÉDICO DA CONCESSIONÁRIA.">Recusa Médica</button>
-              <button type="button" class="chip-btn chip-destino" data-val="SOCORRIDO PARA A SANTA CASA DE LIMEIRA.">Santa Casa Limeira</button>
-              <button type="button" class="chip-btn chip-destino" data-val="SOCORRIDO PARA O HOSPITAL ESTADUAL DE SUMARÉ-SP.">Hospital Sumaré</button>
-              <button type="button" class="chip-btn chip-destino" data-val="SOCORRIDO PARA O PS MUNICIPAL.">Pronto-Socorro</button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      card.querySelector('.p-nome').value = dados.nome || '';
-      if (dados.gravidade) card.querySelector('.p-gravidade').value = dados.gravidade;
-      const destinoEl = card.querySelector('.p-destino');
-      destinoEl.value = dados.destino || '';
-
-      card.querySelectorAll('.chip-destino').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          destinoEl.value = chip.dataset.val;
-          destinoEl.focus();
-          salvarRascunho();
-        });
-      });
-      card.querySelector('.btn-duplicate').addEventListener('click', () => {
-        adicionarVitima({
-          nome: card.querySelector('.p-nome').value,
-          gravidade: card.querySelector('.p-gravidade').value,
-          destino: card.querySelector('.p-destino').value
-        });
-        mostrarAviso('Envolvido duplicado. Edite os dados da nova cópia.');
-      });
-
-      card.querySelector('.btn-remove').addEventListener('click', () => {
-        if (vitimasList.children.length <= 1) {
-          mostrarAviso('Mantenha pelo menos 1 envolvido.');
-          return;
-        }
-        card.remove();
-        renumerarBlocos();
-        salvarRascunho();
-      });
-
-      vitimasList.appendChild(card);
-      renumerarBlocos();
-      if (salvar) salvarRascunho();
-    }
-
-    document.getElementById('btnAddVeiculo').addEventListener('click', () => adicionarVeiculo());
-    document.getElementById('btnAddVitima').addEventListener('click', () => adicionarVitima());
-
-    form.addEventListener('input', salvarRascunho);
-    form.addEventListener('change', salvarRascunho);
-
-    function salvarNoHistorico(resumoTitulo, texto) {
-      try {
-        const atual = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-        const novoItem = {
-          id: Date.now(),
-          titulo: resumoTitulo,
-          hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-          texto
-        };
-        const atualizado = [novoItem, ...atual].slice(0, 50);
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(atualizado));
-        renderizarCtb();
-      renderizarHistorico();
-      } catch (e) {}
-    }
-
-    function renderizarHistorico() {
-      historyList.innerHTML = '';
-      let lista = [];
-      try {
-        lista = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-      } catch (e) {
-        lista = [];
-      }
-
-      if (lista.length === 0) {
-        const vazio = document.createElement('p');
-        vazio.className = 'history-empty';
-        vazio.textContent = 'Nenhum BO salvo no histórico ainda.';
-        historyList.appendChild(vazio);
-        return;
-      }
-
-      lista.forEach((item) => {
-        const row = document.createElement('div');
-        row.className = 'history-item';
-
-        const meta = document.createElement('span');
-        meta.className = 'history-meta';
-        meta.textContent = `[${item.hora}] ${item.titulo}`;
-
-        const btnCarregar = document.createElement('button');
-        btnCarregar.type = 'button';
-        btnCarregar.className = 'btn-secondary';
-        btnCarregar.style.padding = '6px 11px';
-        btnCarregar.style.fontSize = '0.8rem';
-        btnCarregar.textContent = 'Carregar no Quadro';
-        btnCarregar.addEventListener('click', () => {
-          boOutput.value = item.texto;
-          salvarRascunho();
-          mostrarAviso('BO carregado do histórico!');
-        });
-
-        row.appendChild(meta);
-        row.appendChild(btnCarregar);
-        historyList.appendChild(row);
-      });
-    }
-
-    document.getElementById('btnLimparHistorico').addEventListener('click', () => {
-      try {
-        localStorage.removeItem(HISTORY_KEY);
-      } catch (e) {}
-      renderizarHistorico();
-      mostrarAviso('Histórico limpo.');
-    });
-
-    function gerarTextoBO(salvarHistorico = true) {
-      const equipeViatura = document.getElementById('equipeViatura').value.trim();
-      const viaturaPrefixo = document.getElementById('viaturaPrefixo').value.trim();
-      const dataBR = formatarDataBR(document.getElementById('dataFato').value);
-      const horaFato = formatarHoraPM(document.getElementById('horaFato').value);
-      const base = document.getElementById('baseOperacional').value.trim();
-      const municipioLocal = document.getElementById('municipioLocal').value.trim();
-      const comVitima = document.getElementById('comVitima').value;
-      const tipo = tipoSelect.value === 'OUTRO' ? tipoOutroInput.value.trim() : tipoSelect.value;
-      const localRodovia = document.getElementById('localRodovia').value.trim();
-      const veiculosResumo = document.getElementById('veiculosResumo').value.trim();
-
-      if (!base || !localRodovia || !tipo || !veiculosResumo) {
-        mostrarAviso('Preencha os campos obrigatórios do Bloco 1.');
-        return;
-      }
-
-      const linhas = [];
-      let itemNum = 1;
-
-      if (document.getElementById('toggleAberturaLegal').checked) {
-        linhas.push(
-          `${itemNum}. EM CUMPRIMENTO AO DISPOSTO NO ART. 144, INCISO V, §§ 5º E 10, DA CF/88 C/C ART. 1º, § 5º, DO CTB, DURANTE POLICIAMENTO OSTENSIVO E PREVENTIVO COM A FINALIDADE DE PRESERVAR A ORDEM PÚBLICA E GARANTIR A SEGURANÇA VIÁRIA, O PRESENTE BOLETIM DE OCORRÊNCIA ELETRÔNICO (BOE) FOI LAVRADO COM O FIM DE REGISTRAR A OCORRÊNCIA POLICIAL ABAIXO DESCRITA, SENDO AS PARTES REGULARMENTE QUALIFICADAS E SUAS VERSÕES COLHIDAS NO PRESENTE EXPEDIENTE.`
-        );
-        itemNum++;
-      }
-
-      const parteViatura = viaturaPrefixo ? `, COMPONDO A VIATURA ${viaturaPrefixo}` : '';
-      const parteData = dataBR ? `, EM ${dataBR}` : '';
-      const parteHora = horaFato ? `, POR VOLTA DAS ${horaFato}` : '';
-      const parteMunicipio = municipioLocal ? `, MUNICÍPIO DE ${municipioLocal}` : '';
-      linhas.push(
-        `${itemNum}. EQUIPE DE POLICIAIS MILITARES RODOVIÁRIOS (${equipeViatura || 'EQUIPE PMRV'})${parteViatura}${parteData}${parteHora}, FOI ACIONADA VIA OPERADOR DE RÁDIO DA BASE OPERACIONAL DA POLÍCIA MILITAR RODOVIÁRIA DE ${base}, PARA ATENDIMENTO DE UM SINISTRO DE TRÂNSITO ${comVitima}, DO TIPO ${tipo}, ENVOLVENDO ${veiculosResumo}, PELA ${localRodovia}${parteMunicipio}.`
-      );
-      itemNum++;
-
-      // Constatação + Veículos + Vítimas
-      const subItens = [];
-      veiculosList.querySelectorAll('.veiculo-item').forEach((card, idx) => {
-        const modelo = card.querySelector('.v-modelo').value.trim();
-        const condutor = card.querySelector('.v-condutor').value.trim();
-        const sentido = card.querySelector('.v-sentido').value.trim();
-        const dinamica = card.querySelector('.v-dinamica').value.trim();
-        if (modelo || dinamica) {
-          subItens.push(
-            `${itemNum}.1.${idx + 1}. VEÍCULO ${modelo || 'NÃO INFORMADO'}, CONDUZIDO POR ${condutor || 'NÃO IDENTIFICADO'}, NO SENTIDO ${sentido || 'NÃO INFORMADO'}: ${dinamica || 'ENVOLVIDO NO SINISTRO.'} VERSÃO DETALHADA DO CONDUTOR COLHIDA EM CAMPO PRÓPRIO CONTIDO NESTE BOE.`
-          );
-        }
-      });
-
-      vitimasList.querySelectorAll('.vitima-item').forEach((card, idx) => {
-        const nome = card.querySelector('.p-nome').value.trim();
-        const gravidade = card.querySelector('.p-gravidade').value;
-        const destino = card.querySelector('.p-destino').value.trim();
-        if (nome) {
-          subItens.push(`${itemNum}.${idx + 2}. ${nome} - ${gravidade}${destino ? ', ' + destino : '.'}`);
-        }
-      });
-
-      const obsExtras = document.getElementById('obsExtras').value.trim();
-      if (obsExtras) {
-        subItens.push(`${itemNum}.${subItens.length + 2}. OBSERVAÇÕES ADICIONAIS: ${obsExtras}`);
-      }
-
-      if (subItens.length > 0) {
-        linhas.push(
-          `${itemNum}. AO CHEGAR PELO LOCAL DOS FATOS, FOI CONSTATADO POR MEIO DE INDÍCIOS E VESTÍGIOS, ALEGAÇÕES DOS CONDUTORES/ENVOLVIDOS E POSIÇÃO FINAL DOS VEÍCULOS, QUE:\n\n${subItens.join('\n\n')}`
-        );
-        itemNum++;
-      }
-
-      const vestigiosObras = document.getElementById('vestigiosObras').value.trim();
-      if (vestigiosObras) {
-        linhas.push(`${itemNum}. VESTÍGIOS E CONDIÇÕES DA VIA: ${vestigiosObras}`);
-        itemNum++;
-      }
-
-      if (modLocalPrejudicado.checked) {
-        const motivoPrej = document.getElementById('motivoPrejudicado').value.trim();
-        linhas.push(
-          `${itemNum}. O LOCAL FORA PREJUDICADO, CONSIDERANDO AS QUESTÕES DE SEGURANÇA VIÁRIA, NOS TERMOS DO ARTIGO 1º DA LEI 5970, DE 11 DE DEZEMBRO DE 1973. ${motivoPrej}`
-        );
-        itemNum++;
-      }
-
-      if (document.getElementById('toggleCroqui').checked) {
-        linhas.push(`${itemNum}. O CROQUI FOI ELABORADO E SEGUE ANEXO COMO IMAGEM NO PRESENTE BOE.`);
-        itemNum++;
-      }
-
-      const interdicao = document.getElementById('interdicaoRodovia').value;
-      if (interdicao) { linhas.push(`${itemNum}. ${interdicao}`); itemNum++; }
-
-      if (document.getElementById('toggleMorteEvidente').checked) {
-        linhas.push(
-          `${itemNum}. DIANTE DA MORTE EVIDENTE DA VÍTIMA, NÃO HOUVE ATENDIMENTO MÉDICO NO LOCAL, SENDO A ÁREA DEVIDAMENTE PRESERVADA E ISOLADA PARA OS TRABALHOS PERICIAIS E DEMAIS PROVIDÊNCIAS DE PRAXE.`
-        );
-        itemNum++;
-      }
-
-      if (toggleEtilometro.checked) {
-        const etilCondutor = document.getElementById('etilCondutor').value.trim() || 'CONDUTOR';
-        const etilAparelho = document.getElementById('etilAparelho').value.trim();
-        const etilTeste = document.getElementById('etilTeste').value.trim();
-        const etilResultado = document.getElementById('etilResultado').value.trim();
-        linhas.push(
-          `${itemNum}. ${etilCondutor} - SUBMETIDO AO EXAME DO ETILÔMETRO ATIVO (${etilAparelho}), TESTE Nº ${etilTeste || 'N/I'}, TENDO COMO RESULTADO: ${etilResultado}.`
-        );
-        itemNum++;
-      }
-
-      if (document.getElementById('toggleConsultasPm').checked) {
-        linhas.push(
-          `${itemNum}. PARTES ENVOLVIDAS E VEÍCULOS SINISTRADOS CONSULTADOS POR MEIO DAS FERRAMENTAS DE INTELIGÊNCIA PM JUNTO À BASE OPERACIONAL DE ${base}.`
-        );
-        itemNum++;
-      }
-
-      const tacografo = document.getElementById('tacografo').value.trim();
-      if (tacografo) {
-        linhas.push(`${itemNum}. CRONOTACÓGRAFO: ${tacografo}`);
-        itemNum++;
-      }
-
-      const odometro = document.getElementById('odometro').value.trim();
-      if (odometro) {
-        linhas.push(`${itemNum}. ODÔMETRO DOS VEÍCULOS NO MOMENTO DO SINISTRO: ${odometro}`);
-        itemNum++;
-      }
-
-      const infracoesAi = document.getElementById('infracoesAi').value.trim();
-      if (infracoesAi) {
-        linhas.push(`${itemNum}. INFRAÇÕES CONSTATADAS: ${infracoesAi}.`);
-        itemNum++;
-      }
-
-      if (toggleR19.checked) {
-        const r19Km = document.getElementById('r19Km').value.trim();
-        const velLeve = document.getElementById('velLeve').value.trim() || '100';
-        const velPesado = document.getElementById('velPesado').value.trim() || '80';
-        if (r19Km) {
-          linhas.push(
-            `${itemNum}. A PLACA R-19 DE CONTROLE DE VELOCIDADE ESTÁ LOCALIZADA NO ${r19Km}, REGULAMENTANDO A VELOCIDADE MÁXIMA PERMITIDA DE ${velLeve} KM/H PARA VEÍCULOS LEVES E DE ${velPesado} KM/H PARA VEÍCULOS PESADOS.`
-          );
-          itemNum++;
-        }
-      }
-
-      if (toggleDestino.checked) {
-        if (destinoTipo.value === 'PATIO') {
-          const patioVeiculo = document.getElementById('patioVeiculo').value.trim();
-          const patioLocal = document.getElementById('patioLocal').value.trim();
-          const patioArve = document.getElementById('patioArve').value.trim();
-          const patioDer = document.getElementById('patioDer').value.trim();
-          const patioMotivo = document.getElementById('patioMotivo').value.trim();
-          if (patioVeiculo) {
-            const derTxt = patioDer ? `, PROTOCOLO D.E.R ${patioDer}` : '';
-            linhas.push(
-              `${itemNum}. O VEÍCULO ${patioVeiculo} FOI ENCAMINHADO AO ${patioLocal || 'PÁTIO DE APREENSÃO'} CONFORME ARV Nº ${patioArve || 'N/I'}${derTxt}, ${patioMotivo}.`
-            );
-            itemNum++;
-          }
-        } else {
-          const liberadoTexto = document.getElementById('liberadoTexto').value.trim();
-          if (liberadoTexto) {
-            linhas.push(`${itemNum}. ${liberadoTexto}`);
-            itemNum++;
-          }
-        }
-      }
-
-      const pertencesCarga = document.getElementById('pertencesCarga').value.trim();
-      if (pertencesCarga) {
-        linhas.push(`${itemNum}. ${pertencesCarga}`);
-        itemNum++;
-      }
-
-      if (toggleApoios.checked) {
-        const partesApoio = [];
-        const pmrv = document.getElementById('apoioPmrv').value.trim();
-        const bomb = document.getElementById('apoioBombeiros').value.trim();
-        const conc = document.getElementById('apoioConc').value.trim();
-        const usa = document.getElementById('apoioUsa').value.trim();
-
-        if (pmrv) partesApoio.push(`VIATURA PMRV: ${pmrv}`);
-        if (bomb) partesApoio.push(`CORPO DE BOMBEIROS: ${bomb}`);
-        if (conc) partesApoio.push(`CONCESSIONÁRIA / DER: ${conc}`);
-        if (usa) partesApoio.push(`USA / SAMU: ${usa}`);
-
-        if (partesApoio.length > 0) {
-          linhas.push(`${itemNum}. COMPARECERAM NO LOCAL DOS FATOS EM APOIO À OCORRÊNCIA:\n${partesApoio.join(';\n')}.`);
-          itemNum++;
-        }
-      }
-
-      if (togglePolicia.checked) {
-        const dpLocal = document.getElementById('dpLocal').value.trim();
-        const dpAutoridade = document.getElementById('dpAutoridade').value.trim();
-        const numeroBopc = document.getElementById('numeroBopc').value.trim();
-        if (dpLocal) {
-          const bopcTxt = numeroBopc ? ` DETERMINANDO A ELABORAÇÃO DO BOPC/RDO Nº ${numeroBopc}.` : '';
-          if (periciaStatus.value === 'ACIONADA') {
-            linhas.push(
-              `${itemNum}. REALIZADO CONTATO NO ${dpLocal}, ONDE ${dpAutoridade || 'A AUTORIDADE POLICIAL'} TOMOU CIÊNCIA DOS FATOS, ACIONANDO A PERÍCIA TÉCNICA NO LOCAL.${bopcTxt}`
-            );
-            itemNum++;
-            const pHorario = document.getElementById('periciaHorario').value.trim();
-            const pViatura = document.getElementById('periciaViatura').value.trim();
-            const pLaudo = document.getElementById('periciaLaudo').value.trim();
-            if (pHorario || pViatura || pLaudo) {
-              linhas.push(`${itemNum}. DADOS DO ATENDIMENTO PERICIAL: ${[pHorario, pViatura, pLaudo ? `LAUDO/PROTOCOLO Nº ${pLaudo}` : ''].filter(Boolean).join('; ')}.`);
-              itemNum++;
-            }
-          } else if (periciaStatus.value === 'RECUSADA') {
-            linhas.push(
-              `${itemNum}. FEITO CONTATO NO ${dpLocal}, ONDE ${dpAutoridade || 'A AUTORIDADE POLICIAL'} TOMOU CIÊNCIA DOS FATOS E RECUSOU/DISPENSOU PERÍCIA PELO LOCAL.${bopcTxt}`
-            );
-            itemNum++;
-          } else {
-            linhas.push(`${itemNum}. REALIZADO CONTATO NO ${dpLocal}, ONDE ${dpAutoridade || 'A AUTORIDADE POLICIAL'} TOMOU CIÊNCIA DOS FATOS.${bopcTxt}`);
-            itemNum++;
-          }
-        }
-      }
-
-      // Módulos Especiais
-      if (modRes057.checked) {
-        const textoRes057 = document.getElementById('textoRes057').value.trim();
-        linhas.push(
-          `${itemNum}. CONSIDERANDO AS NORMAS DOS PROCEDIMENTOS ESPECIAIS QUE PRECONIZAM A RESOLUÇÃO 057/2015 DA SSP/SP, A OCORRÊNCIA SERÁ ENCAMINHADA VIA E-MAIL PARA A DELEGACIA DE POLÍCIA COMPETENTE PARA CONFECÇÃO DO BOPC.${textoRes057 ? ' ' + textoRes057 : ''}`
-        );
-        itemNum++;
-      }
-
-      if (modFlagrante.checked) {
-        const fCondutor = document.getElementById('flagranteCondutor').value.trim() || 'CONDUTOR';
-        const fHosp = document.getElementById('flagranteHospital').value.trim();
-        let txtFlag = `${itemNum}. PRISÃO EM FLAGRANTE: DIANTE DOS FATOS, FOI DADA VOZ DE PRISÃO EM FLAGRANTE DELITO A ${fCondutor} PELO CRIME TIPIFICADO NO ARTIGO 306 DO CTB (EMBRIAGUEZ AO VOLANTE), SENDO INFORMADO SOBRE O MOTIVO DA PRISÃO E SEUS DIREITOS CONSTITUCIONAIS (ART. 5º, INCISO LXIII, CF/88).`;
-        if (document.getElementById('flagranteAlgemas').checked) {
-          txtFlag += ` CONSIDERANDO A RESISTÊNCIA OFERECIDA E O RECEIO DE FUGA, VISANDO GARANTIR A INTEGRIDADE FÍSICA, FOI REALIZADO O USO DE ALGEMAS NOS TERMOS DA SÚMULA VINCULANTE Nº 11 DO STF, AMPARADOS PELO ART. 78 DO CTN E ART. 244 DO CPP.`;
-        }
-        if (fHosp) {
-          txtFlag += ` PARA PRESERVAR A INTEGRIDADE FÍSICA, FOI CONDUZIDO AO ${fHosp}, MEDICADO E LIBERADO.`;
-        }
-        linhas.push(txtFlag);
-        itemNum++;
-      }
-
-      if (modProdutosPerigosos.checked) {
-        const ppCiv = document.getElementById('ppCiv').value.trim();
-        const ppCipp = document.getElementById('ppCipp').value.trim();
-        const ppOrgaos = document.getElementById('ppOrgaos').value.trim();
-        linhas.push(
-          `${itemNum}. PRODUTOS PERIGOSOS: RECOLHIDOS MEDIANTE ARD (AUTO DE RECOLHA DE DOCUMENTO): ${ppCiv || 'CIV N/I'}; ${ppCipp || 'CIPP N/I'}.${ppOrgaos ? ' COMPARECERAM NO LOCAL: ' + ppOrgaos + '.' : ''}`
-        );
-        itemNum++;
-      }
-
-      if (modOutrosEspeciais.checked) {
-        const txtOutros = document.getElementById('textoOutrosEspeciais').value.trim();
-        if (txtOutros) {
-          linhas.push(`${itemNum}. INFORMAÇÕES ESPECIAIS COMPLEMENTARES: ${txtOutros}`);
-          itemNum++;
-        }
-      }
-
-      if (document.getElementById('toggleArt299').checked) {
-        linhas.push(
-          `${itemNum}. ENVOLVIDOS CIENTES DAS RESPONSABILIDADES CÍVEIS E PENAIS DIANTE DAS ALEGAÇÕES PRESTADAS PARA ELABORAÇÃO DESTE BOLETIM DE OCORRÊNCIA, CONFORME PRECONIZA O ARTIGO 299 DO CÓDIGO PENAL BRASILEIRO.`
-        );
-        itemNum++;
-      }
-
-      const numeroPri = document.getElementById('numeroPri').value.trim();
-      if (numeroPri) {
-        linhas.push(`${itemNum}. OCORRÊNCIA REGISTRADA NO PROGRAMA DO POLICIAMENTO RODOVIÁRIO INTELIGENTE NÚMERO ${numeroPri}.`);
-        itemNum++;
-      }
-
-      if (document.getElementById('toggleInstabilidade').checked) {
-        linhas.push(`${itemNum}. ALGUNS DADOS DESTA OCORRÊNCIA PODEM TER SIDO PERDIDOS DEVIDO A INSTABILIDADES DO SISTEMA.`);
-        itemNum++;
-      }
-
-      if (document.getElementById('toggleEraOQueHavia').checked) {
-        linhas.push(`${itemNum}. ERA O QUE HAVIA A RELATAR.`);
-      }
-
-      const textoFinal = corrigirPortugues(linhas.join('\n\n').toUpperCase()).texto;
-      boOutput.value = textoFinal;
-      salvarRascunho();
-
-      if (salvarHistorico) {
-        salvarNoHistorico(`${tipo} — ${localRodovia.slice(0, 38)}`, textoFinal);
-        mostrarAviso('Relatório gerado e salvo no histórico!');
-      }
-    }
-
-    function salvarPadraoBase() {
-      const dadosPadrao = {
-        baseOperacional: document.getElementById('baseOperacional').value.trim(),
-        equipeViatura: document.getElementById('equipeViatura').value.trim(),
-        viaturaPrefixo: document.getElementById('viaturaPrefixo').value.trim(),
-        etilAparelho: document.getElementById('etilAparelho').value.trim(),
-        apoioConc: document.getElementById('apoioConc').value.trim()
-      };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(dadosPadrao));
-        mostrarAviso('Padrão da base salvo neste navegador!');
-      } catch (e) {
-        mostrarAviso('Não foi possível salvar no navegador.');
-      }
-    }
-
-    function carregarPadraoBase() {
-      try {
-        const salvo = localStorage.getItem(STORAGE_KEY);
-        if (!salvo) return false;
-        const dados = JSON.parse(salvo);
-        if (dados.baseOperacional) document.getElementById('baseOperacional').value = dados.baseOperacional;
-        if (dados.equipeViatura) document.getElementById('equipeViatura').value = dados.equipeViatura;
-        if (dados.viaturaPrefixo) document.getElementById('viaturaPrefixo').value = dados.viaturaPrefixo;
-        if (dados.etilAparelho) document.getElementById('etilAparelho').value = dados.etilAparelho;
-        if (dados.apoioConc) document.getElementById('apoioConc').value = dados.apoioConc;
-        return true;
-      } catch (e) {
-        return false;
-      }
-    }
-
-    function preencherExemplo() {
-      const agora = new Date();
-      document.getElementById('toggleAberturaLegal').checked = true;
-      document.getElementById('equipeViatura').value = 'CB PM 000000-0 FULANO E SD PM 000000-1 BELTRANO';
-      document.getElementById('viaturaPrefixo').value = 'R-04412';
-      document.getElementById('dataFato').value = dataLocalISO(agora);
-      document.getElementById('horaFato').value = '03:40';
-      document.getElementById('baseOperacional').value = 'LIMEIRA/SP';
-      document.getElementById('municipioLocal').value = 'LIMEIRA/SP';
-      document.getElementById('comVitima').value = 'COM VÍTIMA';
-      tipoSelect.value = 'COLISÃO TRASEIRA';
-      tipoOutroInput.value = '';
-      document.getElementById('localRodovia').value = 'SP-330, RODOVIA ANHANGUERA, KM 091+500, SENTIDO LESTE';
-      document.getElementById('veiculosResumo').value = 'UMA MOTOCICLETA E UM CAMINHÃO';
-
-      veiculosList.innerHTML = '';
-      adicionarVeiculo({
-        modelo: 'M.B/L1317, PLACA ABC1D23',
-        condutor: 'SR. JOÃO DA SILVA',
-        sentido: 'LIMEIRA A COSMÓPOLIS',
-        dinamica: 'AO ATINGIR O QUILÔMETRO MENCIONADO SENTIU O IMPACTO DA MOTOCICLETA NO PARA-CHOQUE TRASEIRO, PARANDO NA FAIXA QUE TRANSITAVA.'
-      }, false);
-      adicionarVeiculo({
-        modelo: 'HONDA/CG 160, PLACA XYZ9E87',
-        condutor: 'SR. CARLOS SOUZA',
-        sentido: 'LIMEIRA A COSMÓPOLIS',
-        dinamica: 'COLIDIU NA TRASEIRA DO CAMINHÃO.'
-      }, false);
-
-      document.getElementById('vestigiosObras').value = '';
-      document.getElementById('interdicaoRodovia').value = 'NÃO HOUVE INTERDIÇÃO DE RODOVIA.';
-      document.getElementById('toggleCroqui').checked = true;
-
-      vitimasList.innerHTML = '';
-      adicionarVitima({
-        nome: 'CONDUTOR JOÃO DA SILVA',
-        gravidade: 'NÃO SOFREU FERIMENTOS',
-        destino: 'PREENCHEU RECUSA NO ATENDIMENTO MÉDICO DA CONCESSIONÁRIA.'
-      }, false);
-      adicionarVitima({
-        nome: 'CONDUTOR CARLOS SOUZA',
-        gravidade: 'SOFREU FERIMENTOS DE NATUREZA GRAVE',
-        destino: 'SOCORRIDO PARA A SANTA CASA DE LIMEIRA.'
-      }, false);
-
-      document.getElementById('toggleMorteEvidente').checked = false;
-      document.getElementById('obsExtras').value = '';
-
-      toggleEtilometro.checked = true;
-      document.getElementById('etilCondutor').value = 'SR. JOÃO DA SILVA';
-      document.getElementById('etilAparelho').value = 'ELEC BAF-300, SÉRIE 05177';
-      document.getElementById('etilTeste').value = '000743';
-      document.getElementById('etilResultado').value = '0,00 MG/L DE ÁLCOOL POR LITRO DE AR ALVEOLAR (NEGATIVO)';
-      document.getElementById('toggleConsultasPm').checked = true;
-      document.getElementById('tacografo').value = '';
-      document.getElementById('odometro').value = 'VEÍCULO 01: 425028 KM; VEÍCULO 02: NÃO FOI POSSÍVEL DEVIDO DANOS.';
-      document.getElementById('infracoesAi').value = '';
-
-      toggleR19.checked = true;
-      document.getElementById('r19Km').value = 'KM 091+500 DA SP-330, SENTIDO LESTE';
-      document.getElementById('velLeve').value = '100';
-      document.getElementById('velPesado').value = '80';
-
-      toggleDestino.checked = true;
-      destinoTipo.value = 'PATIO';
-      document.getElementById('patioVeiculo').value = 'MOTOCICLETA PLACA XYZ9E87';
-      document.getElementById('patioLocal').value = 'PÁTIO DE APREENSÃO DE VEÍCULOS DE CORDEIRÓPOLIS/SP';
-      document.getElementById('patioArve').value = '10143568';
-      document.getElementById('patioDer').value = '2026651936';
-      document.getElementById('patioMotivo').value = 'POR NÃO HAVER PESSOA PARA LIBERAÇÃO';
-      document.getElementById('pertencesCarga').value = 'NÃO HOUVE PERTENCES A RELACIONAR.';
-
-      toggleApoios.checked = true;
-      document.getElementById('apoioPmrv').value = 'VIATURA R-04406';
-      document.getElementById('apoioBombeiros').value = 'UR-16101';
-      document.getElementById('apoioConc').value = 'INTERVIAS — IT-0622, GL-0622, AB-0622 (EVENTO Nº 4182)';
-      document.getElementById('apoioUsa').value = 'USA-1079';
-
-      togglePolicia.checked = true;
-      document.getElementById('dpLocal').value = 'PLANTÃO DE POLÍCIA JUDICIÁRIA DE LIMEIRA';
-      document.getElementById('dpAutoridade').value = 'DELEGADO DE PLANTÃO';
-      document.getElementById('numeroBopc').value = '';
-      periciaStatus.value = 'ACIONADA';
-      document.getElementById('periciaHorario').value = 'CHEGADA 03H23 / SAÍDA 03H44';
-      document.getElementById('periciaViatura').value = 'VIATURA S-1238';
-      document.getElementById('periciaLaudo').value = 'L912';
-
-      modLocalPrejudicado.checked = false;
-      modRes057.checked = false;
-      modFlagrante.checked = false;
-      modProdutosPerigosos.checked = false;
-      modOutrosEspeciais.checked = false;
-
-      document.getElementById('numeroPri').value = '';
-      document.getElementById('toggleArt299').checked = true;
-      document.getElementById('toggleInstabilidade').checked = false;
-      document.getElementById('toggleEraOQueHavia').checked = true;
-
-      atualizarVisibilidade();
-      gerarTextoBO(false);
-    }
-
-    function validarOcorrencia() {
-      const erros = [];
-      const alertas = [];
-      const valor = id => (document.getElementById(id)?.value || '').trim();
-      if (!valor('baseOperacional')) erros.push('Informe a Base Operacional / PDR.');
-      if (!valor('localRodovia')) erros.push('Informe a rodovia, quilômetro e sentido.');
-      if (!valor('veiculosResumo')) erros.push('Informe o resumo dos veículos envolvidos.');
-      if (!valor('comVitima')) erros.push('Selecione a gravidade do sinistro (com vítima, sem vítima ou fatal).');
-      if (!tipoSelect.value) erros.push('Selecione o tipo de sinistro.');
-      if (!valor('interdicaoRodovia')) alertas.push('Confirme se houve ou não interdição da rodovia.');
-      if (!valor('dataFato')) alertas.push('Data do fato não preenchida.');
-      if (!valor('horaFato')) alertas.push('Horário do acionamento não preenchido.');
-      if (valor('dataFato')) {
-        const [ano, mes, dia] = valor('dataFato').split('-').map(Number);
-        const dataInformada = new Date(ano, mes - 1, dia);
-        const hoje = new Date(); hoje.setHours(0,0,0,0);
-        if (Number.isNaN(dataInformada.getTime())) erros.push('Data do fato inválida.');
-        else if (dataInformada > hoje) alertas.push('A data do fato está no futuro. Confirme se está correta.');
-      }
-      if (toggleEtilometro.checked && /0,00|NEGATIVO/i.test(valor('etilResultado')) && !valor('etilTeste')) alertas.push('Resultado de etilômetro negativo informado sem número do teste. Confirme os dados do equipamento e do teste.');
-      if (togglePolicia.checked && periciaStatus.value === 'ACIONADA' && !valor('periciaHorario') && !valor('periciaViatura') && !valor('periciaLaudo')) alertas.push('Perícia consta como acionada, mas não há horário, viatura ou laudo preenchido. Confirme o comparecimento.');
-      if (toggleDestino.checked && destinoTipo.value === 'PATIO' && !valor('patioLocal')) alertas.push('Remoção para pátio: informe o local de destino, se aplicável.');
-      if (tipoSelect.value === 'OUTRO' && !valor('tipoOutro')) erros.push('Especifique o tipo de sinistro selecionado como OUTRO.');
-      const veiculos = [...veiculosList.querySelectorAll('.veiculo-item')];
-      if (!veiculos.some(c => c.querySelector('.v-modelo')?.value.trim())) alertas.push('Nenhum veículo foi detalhado individualmente.');
-      veiculos.forEach((c,i) => {
-        if (!c.querySelector('.v-modelo')?.value.trim()) alertas.push(`Veículo ${i+1}: modelo/placa não informado.`);
-      });
-      const pessoas = [...vitimasList.querySelectorAll('.vitima-item')];
-      pessoas.forEach((c,i) => {
-        if (!c.querySelector('.p-nome')?.value.trim()) alertas.push(`Envolvido ${i+1}: identificação não informada.`);
-        const grav = c.querySelector('.p-gravidade')?.value || '';
-        const destino = c.querySelector('.p-destino')?.value.trim() || '';
-        if (grav.includes('FERIMENTOS') && !destino) alertas.push(`Envolvido ${i+1}: descreva atendimento/destino ou recusa, se aplicável.`);
-      });
-      if (toggleEtilometro.checked) {
-        if (!valor('etilCondutor')) alertas.push('Etilômetro habilitado, mas o condutor submetido não foi identificado.');
-        if (!valor('etilResultado')) erros.push('Etilômetro habilitado sem resultado/justificativa.');
-      }
-      if (toggleR19.checked && !valor('r19Km')) alertas.push('Bloco R-19 habilitado, mas a localização da placa está vazia.');
-      if (toggleDestino.checked && destinoTipo.value === 'PATIO' && !valor('patioVeiculo')) alertas.push('Destino em pátio habilitado, mas o veículo removido não foi identificado.');
-      if (toggleApoios.checked && !['apoioPmrv','apoioBombeiros','apoioConc','apoioUsa'].some(valor)) alertas.push('Bloco de apoios habilitado, sem nenhum apoio descrito.');
-      if (togglePolicia.checked && !valor('dpLocal')) alertas.push('Bloco Polícia/Perícia habilitado, mas a delegacia/plantão não foi informado.');
-      if (togglePolicia.checked && periciaStatus.value === 'ACIONADA' && !valor('periciaHorario') && !valor('periciaViatura') && !valor('periciaLaudo')) alertas.push('Perícia marcada como acionada, mas sem dados de atendimento. Confirme se compareceu.');
-      if (document.getElementById('toggleCroqui').checked) alertas.push('Croqui marcado como anexo: confirme que o arquivo/imagem será efetivamente anexado ao BOe.');
-      if (document.getElementById('toggleMorteEvidente').checked && document.getElementById('comVitima').value === 'SEM VÍTIMA') erros.push('Há contradição: morte evidente marcada, mas gravidade geral está como SEM VÍTIMA.');
-      const box = document.getElementById('validacaoBox');
-      const lista = document.getElementById('validacaoLista');
-      lista.innerHTML = '';
-      const itens = [...erros.map(x=>({t:x, tipo:'erro'})), ...alertas.map(x=>({t:x,tipo:'alerta'}))];
-      if (!itens.length) itens.push({t:'Nenhum problema automático identificado. Confira os dados e a narrativa antes de finalizar.',tipo:'ok'});
-      itens.forEach(item => {
-        const li = document.createElement('li');
-        li.textContent = item.t;
-        li.style.color = item.tipo === 'erro' ? '#b91c1c' : item.tipo === 'alerta' ? '#92400e' : '#047857';
-        lista.appendChild(li);
-      });
-      box.classList.remove('hidden');
-      box.scrollIntoView({behavior:'smooth',block:'nearest'});
-      return {erros, alertas};
-    }
-
-    document.getElementById('btnValidar').addEventListener('click', () => {
-      const r = validarOcorrencia();
-      mostrarAviso(r.erros.length ? `${r.erros.length} ponto(s) obrigatório(s) para corrigir.` : 'Conferência concluída. Revise os alertas.');
-    });
-
-    document.getElementById('btnBackup').addEventListener('click', () => {
-      if (!confirm('O backup contém rascunhos e relatórios de ocorrência. Salve o arquivo em local seguro. Deseja continuar?')) return;
-      const chaves = [STORAGE_KEY,DRAFT_KEY,HISTORY_KEY,THEME_KEY,'boe_rapm_ctb_equipes_v1'];
-      const backup = {produto:'Gerador BOe/RAPM',versao:16,exportadoEm:new Date().toISOString(),dados:{}};
-      chaves.forEach(k => { try { const v=localStorage.getItem(k); if(v!==null) backup.dados[k]=v; } catch(e){} });
-      baixarArquivo(`backup_gerador_BOe_${dataLocalISO()}.json`,JSON.stringify(backup,null,2),'application/json;charset=utf-8');
-      mostrarAviso('Backup local exportado. Guarde o arquivo em local seguro.');
-    });
-    document.getElementById('btnRestaurarBackup').addEventListener('click', () => {
-      if (confirm('Restaurar substituirá os dados locais correspondentes deste aplicativo. Deseja selecionar um backup?')) document.getElementById('arquivoBackup').click();
-    });
-    document.getElementById('arquivoBackup').addEventListener('change', async (e) => {
-      const file=e.target.files?.[0]; if(!file) return;
-      try {
-        const backup=JSON.parse(await file.text());
-        if(!backup || !backup.dados || typeof backup.dados!=='object') throw new Error('Formato inválido');
-        Object.entries(backup.dados).forEach(([k,v])=>{ if([STORAGE_KEY,DRAFT_KEY,HISTORY_KEY,THEME_KEY,'boe_rapm_ctb_equipes_v1'].includes(k) && typeof v==='string') localStorage.setItem(k,v); });
-        location.reload();
-      } catch(err) { mostrarAviso('Não foi possível restaurar: arquivo inválido ou incompatível.'); }
-      e.target.value='';
-    });
-
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const validacao = validarOcorrencia();
-      if (validacao.erros.length) { mostrarAviso('Corrija os campos obrigatórios indicados na conferência.'); return; }
-      gerarTextoBO(true);
-    });
-
-    document.getElementById('btnSalvarPadrao').addEventListener('click', salvarPadraoBase);
-    document.getElementById('btnExemplo').addEventListener('click', preencherExemplo);
-
-    document.getElementById('btnLimpar').addEventListener('click', () => {
-      form.reset();
-      veiculosList.innerHTML = '';
-      vitimasList.innerHTML = '';
-      adicionarVeiculo({}, false);
-      adicionarVitima({}, false);
-      boOutput.value = '';
-      try {
-        localStorage.removeItem(DRAFT_KEY);
-      } catch (e) {}
-      carregarPadraoBase();
-      atualizarVisibilidade();
-      saveStatus.textContent = 'Novo BO iniciado';
-      mostrarAviso('Rascunho limpo! Padrão da base mantido.');
-    });
-
-    document.getElementById('btnCopiar').addEventListener('click', () => {
-      if (!boOutput.value.trim()) {
-        mostrarAviso('Gere um relatório antes de copiar.');
-        return;
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(boOutput.value)
-          .then(() => mostrarAviso('Texto copiado!'))
-          .catch(() => copiarFallback());
-      } else {
-        copiarFallback();
-      }
-    });
-
-    document.getElementById('btnWhatsApp').addEventListener('click', () => {
-      if (!boOutput.value.trim()) {
-        mostrarAviso('Gere um relatório antes de enviar.');
-        return;
-      }
-      const url = `https://wa.me/?text=${encodeURIComponent(boOutput.value)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-    });
-
-    document.getElementById('btnBaixarTxt').addEventListener('click', () => {
-      if (!boOutput.value.trim()) {
-        mostrarAviso('Gere um relatório antes de baixar.');
-        return;
-      }
-      const dataStr = document.getElementById('dataFato').value || dataLocalISO(new Date());
-      baixarArquivo(`BOe_PMRv_${dataStr}.txt`, boOutput.value, 'text/plain;charset=utf-8');
-      mostrarAviso('Arquivo .TXT baixado!');
-    });
-
-    function corrigirPortugues(textoOriginal) {
-      let texto = textoOriginal;
-      let mudancas = 0;
-
-      const dicionario = {
-        'TRANSITO': 'TRÂNSITO',
-        'VEICULO': 'VEÍCULO',
-        'VEICULOS': 'VEÍCULOS',
-        'VITIMA': 'VÍTIMA',
-        'VITIMAS': 'VÍTIMAS',
-        'COLISAO': 'COLISÃO',
-        'OBITO': 'ÓBITO',
-        'ETILOMETRO': 'ETILÔMETRO',
-        'ODOMETRO': 'ODÔMETRO',
-        'QUILOMETRO': 'QUILÔMETRO',
-        'POLICIA': 'POLÍCIA',
-        'RODOVIARIO': 'RODOVIÁRIO',
-        'RODOVIARIA': 'RODOVIÁRIA',
-        'PERICIA': 'PERÍCIA',
-        'OCORRENCIA': 'OCORRÊNCIA',
-        'ALCOOL': 'ÁLCOOL',
-        'NUMERO': 'NÚMERO',
-        'SERIE': 'SÉRIE',
-        'PROPRIO': 'PRÓPRIO',
-        'ALEM': 'ALÉM',
-        'ATE': 'ATÉ',
-        'APOS': 'APÓS',
-        'NAO': 'NÃO',
-        'SAO': 'SÃO',
-        'CAMINHAO': 'CAMINHÃO',
-        'ATENDENDE': 'ATENDENTE',
-        'LIBERACAO': 'LIBERAÇÃO',
-        'APREENSAO': 'APREENSÃO',
-        'INFORMACOES': 'INFORMAÇÕES',
-        'ALEGACOES': 'ALEGAÇÕES',
-        'PROVIDENCIAS': 'PROVIDÊNCIAS',
-        'CIVEIS': 'CÍVEIS',
-        'CODIGO': 'CÓDIGO',
-        'AREA': 'ÁREA',
-        'MEDICO': 'MÉDICO',
-        'SUMARE': 'SUMARÉ',
-        'CORDEIROPOLIS': 'CORDEIRÓPOLIS',
-        'COSMOPOLIS': 'COSMÓPOLIS',
-        'BARBARA': 'BÁRBARA',
-        'SABARA': 'SABARÁ',
-        'POSSIVEL': 'POSSÍVEL',
-        'CABIVEIS': 'CABÍVEIS',
-        'VESTIGIOS': 'VESTÍGIOS',
-        'PARACHOQUE': 'PARA-CHOQUE',
-        'DAOS': 'DADOS',
-        'DÁS': 'DAS',
-        'INTERDICAO': 'INTERDIÇÃO',
-        'FRENAGEM': 'FRENAGEM',
-        'CRONOTACOGRAFO': 'CRONOTACÓGRAFO',
-        'INFRACOES': 'INFRAÇÕES',
-        'RESOLUCAO': 'RESOLUÇÃO',
-        'PRISAO': 'PRISÃO',
-        'SUMULA': 'SÚMULA'
-      };
-
-      Object.keys(dicionario).forEach((errado) => {
-        const regex = new RegExp('\\b' + errado + '\\b', 'g');
-        const novo = texto.replace(regex, () => {
-          mudancas++;
-          return dicionario[errado];
-        });
-        texto = novo;
-      });
-
-      const frases = [
-        [/\bMAS ADIANTE\b/g, 'MAIS ADIANTE'],
-        [/\bDIANTE DÁS\b/g, 'DIANTE DAS'],
-        [/\bPOREM\b/g, 'PORÉM'],
-        [/\bTAMBEM\b/g, 'TAMBÉM'],
-        [/\bENTAO\b/g, 'ENTÃO'],
-        [/\bJA\b/g, 'JÁ'],
-        [/ +([,.;:!?])/g, '$1'],
-        [/([,;:])([^\s\n\d])/g, '$1 $2'],
-        [/\.{2,}/g, '.'],
-        [/ {2,}/g, ' ']
-      ];
-
-      frases.forEach(([regex, sub]) => {
-        const antes = texto;
-        texto = texto.replace(regex, sub);
-        if (texto !== antes) mudancas++;
-      });
-
-      return { texto: texto.trim(), mudancas };
-    }
-
-    document.getElementById('btnCorrigirPt').addEventListener('click', () => {
-      if (!boOutput.value.trim()) {
-        mostrarAviso('Gere um relatório antes de revisar.');
-        return;
-      }
-      const res = corrigirPortugues(boOutput.value.toUpperCase());
-      boOutput.value = res.texto;
-      salvarRascunho();
-      if (res.mudancas > 0) {
-        mostrarAviso(`Revisão aplicada (${res.mudancas} ajuste(s))!`);
-      } else {
-        mostrarAviso('Nenhum erro comum encontrado!');
-      }
-    });
-
-    document.getElementById('btnSalvarChaveIA').addEventListener('click', () => {
-      const chave = geminiApiKeyInput.value.trim();
-      try {
-        if (chave) {
-          localStorage.setItem(GEMINI_KEY, chave);
-          mostrarAviso('Chave da IA salva neste aparelho!');
-        } else {
-          localStorage.removeItem(GEMINI_KEY);
-          mostrarAviso('Chave da IA removida.');
-        }
-      } catch (e) {
-        mostrarAviso('Não foi possível salvar a chave no navegador.');
-      }
-    });
-
-    btnRevisarIA.addEventListener('click', async () => {
-      const textoAtual = boOutput.value.trim();
-      if (!textoAtual) {
-        mostrarAviso('Gere um relatório antes de revisar com IA.');
-        return;
-      }
-
-      const chave = geminiApiKeyInput.value.trim();
-      if (!chave) {
-        geminiApiKeyInput.focus();
-        mostrarAviso('Cole sua chave API do Gemini acima para usar a IA.');
-        return;
-      }
-
-      const textoBotaoOriginal = btnRevisarIA.textContent;
-      btnRevisarIA.disabled = true;
-      btnRevisarIA.textContent = 'Revisando com IA...';
-
-      const promptIA =
-        'Revise e corrija apenas o português (ortografia, acentuação, pontuação e concordância) do boletim de ocorrência policial abaixo, mantendo exatamente os mesmos fatos, números, placas, nomes, estrutura numerada e letras MAIÚSCULAS. Não invente informações e devolva apenas o texto revisado:\n\n' +
-        textoAtual;
-
-      try {
-        const resp = await fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(chave),
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: promptIA }] }]
-            })
-          }
-        );
-
-        if (!resp.ok) {
-          throw new Error('HTTP ' + resp.status);
-        }
-
-        const data = await resp.json();
-        const textoIA = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
-
-        if (!textoIA) {
-          throw new Error('Resposta vazia da IA');
-        }
-
-        boOutput.value = textoIA.trim().toUpperCase();
-        salvarRascunho();
-        mostrarAviso('Texto revisado e aprimorado pela IA!');
-      } catch (err) {
-        mostrarAviso('Erro na IA: verifique sua chave ou conexão com a internet.');
-      } finally {
-        btnRevisarIA.disabled = false;
-        btnRevisarIA.textContent = textoBotaoOriginal;
-      }
-    });
-
-    const modalPadrao = document.getElementById('modalPadrao');
-    const padraoJsonBox = document.getElementById('padraoJsonBox');
-
-    document.getElementById('btnCompartilharPadrao').addEventListener('click', () => {
-      modalPadrao.classList.toggle('hidden');
-    });
-
-    document.getElementById('btnFecharModalPadrao').addEventListener('click', () => {
-      modalPadrao.classList.add('hidden');
-    });
-
-    document.getElementById('btnExportarPadrao').addEventListener('click', () => {
-      const dadosPadrao = {
-        baseOperacional: document.getElementById('baseOperacional').value.trim(),
-        equipeViatura: document.getElementById('equipeViatura').value.trim(),
-        viaturaPrefixo: document.getElementById('viaturaPrefixo').value.trim(),
-        etilAparelho: document.getElementById('etilAparelho').value.trim(),
-        apoioConc: document.getElementById('apoioConc').value.trim()
-      };
-      const jsonStr = JSON.stringify(dadosPadrao);
-      padraoJsonBox.value = jsonStr;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(jsonStr)
-          .then(() => mostrarAviso('Código do padrão copiado! Envie para o colega.'))
-          .catch(() => mostrarAviso('Código gerado abaixo! Copie manualmente.'));
-      } else {
-        mostrarAviso('Código gerado abaixo! Copie manualmente.');
-      }
-    });
-
-    document.getElementById('btnImportarPadrao').addEventListener('click', () => {
-      const texto = padraoJsonBox.value.trim();
-      if (!texto) {
-        mostrarAviso('Cole o código do padrão antes de importar.');
-        return;
-      }
-      try {
-        const dados = JSON.parse(texto);
-        if (dados.baseOperacional !== undefined) document.getElementById('baseOperacional').value = dados.baseOperacional;
-        if (dados.equipeViatura !== undefined) document.getElementById('equipeViatura').value = dados.equipeViatura;
-        if (dados.viaturaPrefixo !== undefined) document.getElementById('viaturaPrefixo').value = dados.viaturaPrefixo;
-        if (dados.etilAparelho !== undefined) document.getElementById('etilAparelho').value = dados.etilAparelho;
-        if (dados.apoioConc !== undefined) document.getElementById('apoioConc').value = dados.apoioConc;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
-        salvarRascunho();
-        modalPadrao.classList.add('hidden');
-        mostrarAviso('Padrão da base importado e salvo!');
-      } catch (e) {
-        mostrarAviso('Código inválido. Verifique se copiou tudo certo.');
-      }
-    });
-
-    document.querySelectorAll('.perfil-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const p = btn.dataset.perfil;
-        modFlagrante.checked = false;
-        modLocalPrejudicado.checked = false;
-        document.getElementById('toggleMorteEvidente').checked = false;
-
-        if (p === 'COLISAO_VITIMA') {
-          document.getElementById('comVitima').value = 'COM VÍTIMA';
-          tipoSelect.value = 'COLISÃO TRASEIRA';
-          toggleEtilometro.checked = true;
-          toggleR19.checked = true;
-          toggleDestino.checked = true;
-          destinoTipo.value = 'PATIO';
-          toggleApoios.checked = true;
-          togglePolicia.checked = true;
-          periciaStatus.value = 'ACIONADA';
-        } else if (p === 'AUTOLESAO') {
-          document.getElementById('comVitima').value = 'COM VÍTIMA';
-          tipoSelect.value = 'AUTO LESÃO SEGUIDA DE TOMBAMENTO';
-          toggleEtilometro.checked = true;
-          toggleR19.checked = false;
-          toggleDestino.checked = true;
-          destinoTipo.value = 'LIBERADO';
-          toggleApoios.checked = true;
-          togglePolicia.checked = true;
-          periciaStatus.value = 'RECUSADA';
-        } else if (p === 'FATAL') {
-          document.getElementById('comVitima').value = 'COM VÍTIMA FATAL';
-          tipoSelect.value = 'ATROPELAMENTO DE PEDESTRE';
-          document.getElementById('toggleMorteEvidente').checked = true;
-          toggleEtilometro.checked = true;
-          toggleR19.checked = false;
-          toggleDestino.checked = true;
-          destinoTipo.value = 'LIBERADO';
-          toggleApoios.checked = true;
-          togglePolicia.checked = true;
-          periciaStatus.value = 'ACIONADA';
-        } else if (p === 'SEM_VITIMA') {
-          document.getElementById('comVitima').value = 'SEM VÍTIMA';
-          tipoSelect.value = 'COLISÃO TRASEIRA';
-          toggleEtilometro.checked = true;
-          toggleR19.checked = true;
-          toggleDestino.checked = false;
-          toggleApoios.checked = true;
-          togglePolicia.checked = false;
-        } else if (p === 'EMBRIAGUEZ') {
-          document.getElementById('comVitima').value = 'SEM VÍTIMA';
-          tipoSelect.value = 'COLISÃO TRASEIRA';
-          toggleEtilometro.checked = true;
-          toggleR19.checked = true;
-          toggleDestino.checked = true;
-          destinoTipo.value = 'PATIO';
-          toggleApoios.checked = true;
-          togglePolicia.checked = true;
-          periciaStatus.value = 'RECUSADA';
-          modFlagrante.checked = true;
-        }
-        atualizarVisibilidade();
-        salvarRascunho();
-        mostrarAviso(`Perfil "${btn.textContent}" aplicado!`);
-      });
-    });
-
-    const CTB_DADOS = [
-      {
-        cat: 'ALCOOL_CNH',
-        artigo: 'Art. 165 • Cód. 516-91',
-        titulo: 'Dirigir sob a influência de álcool',
-        natureza: 'Gravíssima (10x) • Suspensão 12 meses • Recolhimento CNH e Retenção',
-        obs: 'CONDUTOR SUBMETIDO AO TESTE DE ETILÔMETRO ATIVO NO APARELHO [MARCA/MODELO], Nº DE SÉRIE [XXXX], TESTE Nº [XXXX], REALIZADO ÀS [HH:MM], AFERINDO [X,XX] MG/L DE ÁLCOOL POR LITRO DE AR ALVEOLAR (VALOR CONSIDERADO [X,XX] MG/L). VEÍCULO RETIDO ATÉ APRESENTAÇÃO DE CONDUTOR HABILITADO.'
-      },
-      {
-        cat: 'ALCOOL_CNH',
-        artigo: 'Art. 165-A • Cód. 757-90',
-        titulo: 'Recusar-se a ser submetido a teste de alcoolemia',
-        natureza: 'Gravíssima (10x) • Suspensão 12 meses • Recolhimento CNH e Retenção',
-        obs: 'CONDUTOR CONVIDADO A REALIZAR O TESTE NO ETILÔMETRO ATIVO [MARCA/MODELO], SÉRIE [XXXX], RECUSOU-SE EXPRESSAMENTE A SUBMETER-SE AO EXAME. NÃO APRESENTAVA SINAIS NOTÓRIOS DE EMBRIAGUEZ (OU: APRESENTAVA SINAIS COMO HÁLITO ETÍLICO/OLHOS AVERMELHADOS, CONFORME TERMO DE CONSTATAÇÃO ANEXO).'
-      },
-      {
-        cat: 'ALCOOL_CNH',
-        artigo: 'Art. 162, I • Cód. 501-00',
-        titulo: 'Dirigir veículo sem possuir CNH/PPD/ACC',
-        natureza: 'Gravíssima (3x) • Retenção do veículo',
-        obs: 'CONDUTOR ABORDADO NA CONDUÇÃO DO VEÍCULO SEM POSSUIR CNH, PPD OU ACC, CONFORME CONSULTA REALIZADA NO SISTEMA PRODESP/RENACH VIA BASE OPERACIONAL. VEÍCULO RETIDO ATÉ APRESENTAÇÃO DE CONDUTOR DEVIDAMENTE HABILITADO.'
-      },
-      {
-        cat: 'ALCOOL_CNH',
-        artigo: 'Art. 162, V • Cód. 504-50',
-        titulo: 'Dirigir com CNH vencida há mais de 30 dias',
-        natureza: 'Gravíssima • Recolhimento da CNH e Retenção',
-        obs: 'CONDUTOR CONDUZIA O VEÍCULO COM CNH Nº [XXXX], CATEGORIA [X], VENCIDA EM [DD/MM/AAAA] (HÁ MAIS DE 30 DIAS). CNH RECOLHIDA MEDIANTE RECIBO E VEÍCULO RETIDO PARA APRESENTAÇÃO DE CONDUTOR HABILITADO.'
-      },
-      {
-        cat: 'ALCOOL_CNH',
-        artigo: 'Art. 162, II • Cód. 502-92',
-        titulo: 'Dirigir com CNH cassada ou com suspensão do direito de dirigir',
-        natureza: 'Gravíssima (3x) • Recolhimento da CNH e Retenção',
-        obs: 'CONDUTOR CONDUZIA O VEÍCULO COM O DIREITO DE DIRIGIR SUSPENSO/CASSADO NO PERÍODO DE [DD/MM/AAAA] A [DD/MM/AAAA], CONFORME CONSULTA NO SISTEMA RENACH. CNH RECOLHIDA E VEÍCULO RETIDO.'
-      },
-      {
-        cat: 'VEICULO',
-        artigo: 'Art. 230, V • Cód. 659-92',
-        titulo: 'Conduzir veículo que não esteja devidamente licenciado',
-        natureza: 'Gravíssima • Remoção do veículo ao pátio',
-        obs: 'VEÍCULO CONDUZIDO COM LICENCIAMENTO ANUAL VENCIDO (ÚLTIMO EXERCÍCIO PAGO: [ANO]), CONFORME CONSULTA PRODESP/RENAVAM. VEÍCULO REMOVIDO AO PÁTIO DE [MUNICÍPIO] CONFORME ARV Nº [XXXX].'
-      },
-      {
-        cat: 'VEICULO',
-        artigo: 'Art. 230, XVIII • Cód. 672-61',
-        titulo: 'Conduzir veículo em mau estado de conservação (pneus/freios)',
-        natureza: 'Grave • Retenção para regularização',
-        obs: 'VEÍCULO TRANSITAVA EM MAU ESTADO DE CONSERVAÇÃO, COMPROMETENDO A SEGURANÇA, APRESENTANDO [PNEU DIANTEIRO/TRASEIRO LADO X COM BANDA DE RODAGEM ABAIXO DO TWI / LONA APARENTE / PARA-BRISA TRINCADO NA ÁREA CRÍTICA].'
-      },
-      {
-        cat: 'VEICULO',
-        artigo: 'Art. 230, XIII • Cód. 667-00',
-        titulo: 'Conduzir veículo com sistema de iluminação ou de sinalização alterados',
-        natureza: 'Grave (5 pts) • Retenção do veículo para regularização',
-        obs: 'VEÍCULO TRANSITAVA COM O SISTEMA DE ILUMINAÇÃO/SINALIZAÇÃO ALTERADO EM DESACORDO COM A RESOLUÇÃO CONTRAN Nº 970/2022: [DESCREVER A ALTERAÇÃO — EX: FARÓIS COM LÂMPADA DE LED/XÊNIO NÃO ORIGINAL DE FÁBRICA / PELÍCULA ESCURECEDORA NAS LANTERNAS / LUZ DE POSIÇÃO EM COR DIVERSA DA PERMITIDA]. VEÍCULO RETIDO PARA REGULARIZAÇÃO.'
-      },
-      {
-        cat: 'VEICULO',
-        artigo: 'Art. 230, IX • Cód. 663-71',
-        titulo: 'Conduzir veículo sem equipamento obrigatório ou ineficiente',
-        natureza: 'Grave • Retenção para regularização',
-        obs: 'VEÍCULO TRANSITAVA COM EQUIPAMENTO OBRIGATÓRIO INOPERANTE/AUSENTE: [EX: LUZ DE FREIO INOPERANTE / LANTERNA TRASEIRA QUEIMADA / AUSÊNCIA DE ESTEPE/TRIÂNGULO].'
-      },
-      {
-        cat: 'VEICULO',
-        artigo: 'Art. 230, XIV • Cód. 668-80',
-        titulo: 'Conduzir veículo com registrador instantâneo (tacógrafo) inoperante/viciado',
-        natureza: 'Grave • Retenção para regularização',
-        obs: 'VEÍCULO COM PESO BRUTO TOTAL SUPERIOR A 4.536 KG / TRANSPORTE DE PASSAGEIROS TRANSITAVA COM CRONOTACÓGRAFO INOPERANTE / SEM DISCO-DIAGRAMA / COM CERTIFICADO DE VERIFICAÇÃO DO INMETRO VENCIDO EM [DD/MM/AAAA].'
-      },
-      {
-        cat: 'MANOBRAS',
-        artigo: 'Art. 203, V • Cód. 596-70',
-        titulo: 'Ultrapassar pela contramão onde houver linha dupla/simples contínua amarela',
-        natureza: 'Gravíssima (5x)',
-        obs: 'VEÍCULO ULTRAPASSOU OUTRO VEÍCULO PELA CONTRAMÃO DE DIREÇÃO NO KM [XXX] DA SP-[XXX], SENTIDO [XXXX], EM TRECHO SINALIZADO COM MARCA VIÁRIA LONGITUDINAL AMARELA CONTÍNUA (PROIBIDO ULTRAPASSAR), VISÍVEL E EM BOM ESTADO.'
-      },
-      {
-        cat: 'MANOBRAS',
-        artigo: 'Art. 193 • Cód. 581-91',
-        titulo: 'Transitar com o veículo em acostamentos, canteiros ou calçadas',
-        natureza: 'Gravíssima (3x)',
-        obs: 'VEÍCULO TRANSITAVA PELO ACOSTAMENTO DA RODOVIA SP-[XXX], KM [XXX], SENTIDO [XXXX], UTILIZANDO-O PARA PROGREDIR NO TRÂNSITO SEM MOTIVO DE FORÇA MAIOR OU EMERGÊNCIA.'
-      },
-      {
-        cat: 'MANOBRAS',
-        artigo: 'Art. 218, I/II/III • Cód. 745-50 / 746-30 / 747-10',
-        titulo: 'Transitar em velocidade superior à máxima permitida',
-        natureza: 'Média / Grave / Gravíssima (3x)',
-        obs: 'VELOCIDADE AFERIDA POR RADAR PORTÁTIL [MARCA/MODELO], SÉRIE [XXXX], CALIBRAÇÃO INMETRO VÁLIDA ATÉ [DD/MM/AAAA]: MEDIDA [XXX] KM/H, CONSIDERADA [XXX] KM/H, EM LOCAL REGULAMENTADO PELA PLACA R-19 PARA [XXX] KM/H.'
-      },
-      {
-        cat: 'MOTO_SEG',
-        artigo: 'Art. 167 • Cód. 518-51',
-        titulo: 'Deixar o condutor ou passageiro de usar o cinto de segurança',
-        natureza: 'Grave • Retenção até colocação do cinto',
-        obs: 'DURANTE FISCALIZAÇÃO / ABORDAGEM NO KM [XXX], CONSTATOU-SE QUE O [CONDUTOR / PASSAGEIRO DO BANCO DIANTEIRO/TRASEIRO] TRANSITAVA SEM UTILIZAR O CINTO DE SEGURANÇA (CINTO RECOLHIDO NA COLUNA / PASSADO ATRÁS DAS COSTAS).'
-      },
-      {
-        cat: 'MOTO_SEG',
-        artigo: 'Art. 244, I • Cód. 703-01',
-        titulo: 'Conduzir motocicleta sem usar capacete de segurança ou viseira/óculos',
-        natureza: 'Gravíssima • Retenção até regularização',
-        obs: 'CONDUTOR CONDUZIA MOTOCICLETA [SEM CAPACETE / COM CAPACETE DESAFIVELADO / SEM VISEIRA OU COM VISEIRA TOTALMENTE LEVANTADA SEM ÓCULOS DE PROTEÇÃO], CONSTATADO NA ABORDAGEM NO KM [XXX].'
-      },
-      {
-        cat: 'MOTO_SEG',
-        artigo: 'Art. 252, § único • Cód. 763-32',
-        titulo: 'Dirigir veículo manuseando ou segurando telefone celular',
-        natureza: 'Gravíssima',
-        obs: 'CONDUTOR VISUALIZADO TRANSITANDO NA RODOVIA ENQUANTO SEGURAVA/MANUSEAVA APARELHO DE TELEFONIA CELULAR COM A MÃO [DIREITA/ESQUERDA], DESVIANDO A ATENÇÃO DA DIREÇÃO.'
-      },
-      {
-        cat: 'CARGA',
-        artigo: 'Art. 231, II, a • Cód. 677-70',
-        titulo: 'Transitar com veículo derramando ou arremessando carga sobre a via',
-        natureza: 'Gravíssima • Retenção para regularização',
-        obs: 'VEÍCULO TRANSITAVA TRANSPORTANDO CARGA DE [TIPO DE CARGA] MAL ACONDICIONADA / SEM LONA DE PROTEÇÃO, DERRAMANDO MATERIAL SOBRE A PISTA DE ROLAMENTO NO KM [XXX], GERANDO RISCO AOS USUÁRIOS.'
-      },
-      {
-        cat: 'CARGA',
-        artigo: 'Art. 176, I • Cód. 527-41',
-        titulo: 'Deixar o condutor envolvido em sinistro com vítima de prestar/providenciar socorro',
-        natureza: 'Gravíssima (5x) • Suspensão do direito de dirigir • Crime Art. 304 CTB',
-        obs: 'CONDUTOR ENVOLVIDO EM SINISTRO DE TRÂNSITO COM VÍTIMA NO KM [XXX] EVADIU-SE DO LOCAL SEM PRESTAR OU PROVIDENCIAR SOCORRO À VÍTIMA, PODENDO FAZÊ-LO SEM RISCO PESSOAL, SENDO IDENTIFICADO POSTERIORMENTE.'
-      },
-      {
-        cat: 'CARGA',
-        artigo: 'Art. 169 • Cód. 520-70',
-        titulo: 'Dirigir sem atenção ou sem os cuidados indispensáveis à segurança',
-        natureza: 'Leve',
-        obs: 'CONDUTOR DIRIGIA SEM ATENÇÃO E SEM OS CUIDADOS INDISPENSÁVEIS À SEGURANÇA DO TRÂNSITO NO KM [XXX], VINDO A [DESCREVER A CONDUTA INSEGURA QUE CAUSOU O RISCO/SINISTRO].'
-      }
-    ];
-
-    const btnTabBo = document.getElementById('btnTabBo');
-    const btnTabCtb = document.getElementById('btnTabCtb');
-    const tabBoContent = document.getElementById('tabBoContent');
-    const tabCtbContent = document.getElementById('tabCtbContent');
-    const ctbSearch = document.getElementById('ctbSearch');
-    const ctbLista = document.getElementById('ctbLista');
-    let categoriaCtbAtual = 'TODOS';
-
-    function trocarAba(aba) {
-      const ehBo = aba === 'BO';
-      btnTabBo.classList.toggle('active', ehBo);
-      btnTabCtb.classList.toggle('active', !ehBo);
-      tabBoContent.classList.toggle('hidden', !ehBo);
-      tabCtbContent.classList.toggle('hidden', ehBo);
-    }
-
-    btnTabBo.addEventListener('click', () => trocarAba('BO'));
-    btnTabCtb.addEventListener('click', () => trocarAba('CTB'));
-
-    function normalizarBusca(txt) {
-      return (txt || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[,.;:•\-/]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    function renderizarCtb() {
-      const termoNorm = normalizarBusca(ctbSearch.value);
-      const palavras = termoNorm ? termoNorm.split(' ') : [];
-      ctbLista.innerHTML = '';
-
-      const filtrados = CTB_DADOS.filter((item) => {
-        const bateCat = categoriaCtbAtual === 'TODOS' || item.cat === categoriaCtbAtual;
-        if (!bateCat) return false;
-        if (palavras.length === 0) return true;
-        const tudo = normalizarBusca(`${item.artigo} ${item.titulo} ${item.natureza} ${item.obs}`);
-        return palavras.every((p) => tudo.includes(p));
-      });
-
-      if (filtrados.length === 0) {
-        const vazio = document.createElement('p');
-        vazio.className = 'history-empty';
-        vazio.textContent = 'Nenhuma autuação encontrada para essa busca. Tente o campo de IA acima ou o link do Planalto.';
-        ctbLista.appendChild(vazio);
-        return;
-      }
-
-      filtrados.forEach((item) => {
-        const card = document.createElement('div');
-        card.className = 'ctb-card';
-
-        const header = document.createElement('div');
-        header.className = 'ctb-header';
-        const art = document.createElement('span');
-        art.className = 'ctb-art';
-        art.textContent = item.artigo;
-        const badge = document.createElement('span');
-        badge.className = 'ctb-badge';
-        badge.textContent = item.natureza;
-        header.appendChild(art);
-        header.appendChild(badge);
-
-        const desc = document.createElement('div');
-        desc.className = 'ctb-desc';
-        desc.textContent = item.titulo;
-
-        const obsBox = document.createElement('div');
-        obsBox.className = 'ctb-obs';
-        obsBox.textContent = `OBS. MODELO (MBFT):
-${item.obs}`;
-
-        const btns = document.createElement('div');
-        btns.className = 'result-buttons';
-
-        const btnCopiarObs = document.createElement('button');
-        btnCopiarObs.type = 'button';
-        btnCopiarObs.className = 'btn-copy';
-        btnCopiarObs.textContent = 'Copiar Observação';
-        btnCopiarObs.addEventListener('click', () => {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(item.obs)
-              .then(() => mostrarAviso('Observação copiada!'))
-              .catch(() => mostrarAviso('Não foi possível copiar automaticamente.'));
-          }
-        });
-
-        const btnLancarBo = document.createElement('button');
-        btnLancarBo.type = 'button';
-        btnLancarBo.className = 'btn-add';
-        btnLancarBo.textContent = '+ Lançar no BO';
-        btnLancarBo.addEventListener('click', () => {
-          const campoAi = document.getElementById('infracoesAi');
-          const resumoArt = item.artigo.split('•')[0].trim();
-          campoAi.value = campoAi.value.trim() ? `${campoAi.value.trim()}; ${resumoArt} (A.I. Nº )` : `${resumoArt} (A.I. Nº )`;
-          salvarRascunho();
-          mostrarAviso(`${resumoArt} lançado no Bloco 4 do BO!`);
-        });
-
-        btns.appendChild(btnCopiarObs);
-        btns.appendChild(btnLancarBo);
-
-        card.appendChild(header);
-        card.appendChild(desc);
-        card.appendChild(obsBox);
-        card.appendChild(btns);
-        ctbLista.appendChild(card);
-      });
-    }
-
-    ctbSearch.addEventListener('input', renderizarCtb);
-
-    document.querySelectorAll('.ctb-cat-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        categoriaCtbAtual = btn.dataset.cat;
-        renderizarCtb();
-      });
-    });
-
-    const btnCtbIa = document.getElementById('btnCtbIa');
-    const ctbIaResultBox = document.getElementById('ctbIaResultBox');
-    const ctbIaOutput = document.getElementById('ctbIaOutput');
-    const ctbIaKeyBox = document.getElementById('ctbIaKeyBox');
-    const ctbIaApiKeyInput = document.getElementById('ctbIaApiKey');
-    const btnSalvarCtbIaKey = document.getElementById('btnSalvarCtbIaKey');
-
-    function sincronizarVisibilidadeChaveCtb() {
-      const temChave = !!(geminiApiKeyInput.value.trim() || ctbIaApiKeyInput.value.trim());
-      if (ctbIaKeyBox) {
-        ctbIaKeyBox.classList.toggle('hidden', temChave);
-      }
-    }
-
-    btnSalvarCtbIaKey.addEventListener('click', () => {
-      const chave = ctbIaApiKeyInput.value.trim();
-      geminiApiKeyInput.value = chave;
-      try {
-        if (chave) {
-          localStorage.setItem(GEMINI_KEY, chave);
-          mostrarAviso('Chave API salva no aparelho!');
-        } else {
-          localStorage.removeItem(GEMINI_KEY);
-          mostrarAviso('Chave API removida.');
-        }
-      } catch (e) {}
-      sincronizarVisibilidadeChaveCtb();
-    });
-
-    btnCtbIa.addEventListener('click', async () => {
-      const duvida = document.getElementById('ctbIaQuery').value.trim();
-      if (!duvida) {
-        ctbIaOutput.textContent = 'Digite o artigo ou a situação do CTB no campo acima antes de consultar.';
-        ctbIaResultBox.classList.remove('hidden');
-        mostrarAviso('Digite o artigo ou situação do CTB primeiro.');
-        return;
-      }
-      const chave = (ctbIaApiKeyInput.value.trim() || geminiApiKeyInput.value.trim());
-      if (!chave) {
-        if (ctbIaKeyBox) ctbIaKeyBox.classList.remove('hidden');
-        ctbIaOutput.textContent =
-          'Chave API do Gemini não configurada neste aparelho.\n\n' +
-          'Para consultar qualquer artigo com IA:\n' +
-          '1) Gere uma chave gratuita no Google AI Studio (ela começa com AIza...).\n' +
-          '2) Cole a chave no campo acima e clique em "Salvar Chave".';
-        ctbIaResultBox.classList.remove('hidden');
-        mostrarAviso('Cole sua chave API (AIza...) acima para consultar.');
-        return;
-      }
-
-      if (!chave.startsWith('AIza')) {
-        if (ctbIaKeyBox) ctbIaKeyBox.classList.remove('hidden');
-        ctbIaOutput.textContent =
-          'A chave informada não parece ser uma chave padrão do Google AI Studio (elas começam com "AIza...").\n' +
-          'Verifique a chave colada e tente novamente.';
-        ctbIaResultBox.classList.remove('hidden');
-        mostrarAviso('Chave inválida: use uma chave AIza... do Google AI Studio.');
-        return;
-      }
-
-      const orig = btnCtbIa.textContent;
-      btnCtbIa.disabled = true;
-      btnCtbIa.textContent = 'Consultando...';
-      ctbIaOutput.textContent = 'Consultando CTB/MBFT com Gemini...';
-      ctbIaResultBox.classList.remove('hidden');
-
-      const promptCtb =
-        `Você é um especialista em legislação de trânsito brasileira (CTB e MBFT / CONTRAN). Para a consulta abaixo:
-"${duvida}"
-
-Responda de forma objetiva em português com:
-1) Artigo exato do CTB, código de enquadramento, gravidade e medida administrativa.
-2) Modelo pronto de texto para o campo "OBSERVAÇÕES" do Auto de Infração (em MAIÚSCULAS, seguindo o MBFT para evitar anulação/quebra do auto).`;
-
-      try {
-        const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(chave);
-        let resp = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: promptCtb }] }],
-            tools: [{ google_search: {} }]
-          })
-        });
-        if (!resp.ok) {
-          resp = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: promptCtb }] }] })
-          });
-        }
-        if (!resp.ok) {
-          let detalhe = 'HTTP ' + resp.status;
-          try {
-            const errJson = await resp.json();
-            if (errJson && errJson.error && errJson.error.message) {
-              detalhe += ' — ' + errJson.error.message;
-            }
-          } catch (ignored) {}
-          throw new Error(detalhe);
-        }
-        const data = await resp.json();
-        const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
-        const txt = Array.isArray(parts) ? parts.map(p => p.text || '').join('\n').trim() : '';
-        if (!txt) throw new Error('Resposta vazia da API');
-        ctbIaOutput.textContent = txt;
-        ctbIaResultBox.classList.remove('hidden');
-      } catch (e) {
-        if (ctbIaKeyBox) ctbIaKeyBox.classList.remove('hidden');
-        ctbIaOutput.textContent =
-          'Não foi possível consultar a IA (' + (e && e.message ? e.message : 'erro de rede') + ').\n\n' +
-          'Verifique se a sua chave API (AIza...) está ativa e se há acesso à internet.';
-        ctbIaResultBox.classList.remove('hidden');
-        mostrarAviso('Erro ao consultar IA. Veja o detalhe na caixa abaixo.');
-      } finally {
-        btnCtbIa.disabled = false;
-        btnCtbIa.textContent = orig;
-      }
-    });
-
-    document.getElementById('btnCopiarCtbIa').addEventListener('click', () => {
-      if (navigator.clipboard && navigator.clipboard.writeText && ctbIaOutput.textContent) {
-        navigator.clipboard.writeText(ctbIaOutput.textContent)
-          .then(() => mostrarAviso('Resposta copiada!'))
-          .catch(() => {});
-      }
-    });
-
-    function copiarFallback() {
-      boOutput.select();
-      document.execCommand('copy');
-      mostrarAviso('Texto copiado!');
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      try {
-        if (localStorage.getItem(THEME_KEY) === 'dark') {
-          aplicarTema(true);
-        }
-        const chaveSalva = localStorage.getItem(GEMINI_KEY);
-        if (chaveSalva) {
-          geminiApiKeyInput.value = chaveSalva;
-          if (ctbIaApiKeyInput) ctbIaApiKeyInput.value = chaveSalva;
-        }
-        sincronizarVisibilidadeChaveCtb();
-      } catch (e) {}
-
-      if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) {
-        try {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        } catch (e) {}
-      }
-
-      renderizarHistorico();
-      const restaurou = carregarRascunho();
-      if (!restaurou) {
-        adicionarVeiculo({}, false);
-        adicionarVitima({}, false);
-        atualizarVisibilidade();
-        saveStatus.textContent = 'Novo registro — preencha os dados reais';
-      }
-    });
-  </script>
-
+<header><h1>BO Rápido</h1><div><button id="inst" type="button" hidden>Instalar</button><button id="meus" type="button">Meus BOs</button><button id="novo" type="button">Novo BO</button></div></header>
+<div id="erro" role="alert" hidden><mark>Este navegador não está salvando os dados. Copie o texto antes de fechar a página.</mark></div>
+<main>
+  <div id="form"></div>
+  <section id="prev">
+    <h2>Texto do BO</h2>
+    <div class="acts" style="margin:0 0 10px"><button type="button" id="btPt" data-pt="1">Revisar português</button><button type="button" data-resumo="1">Resumo WhatsApp</button></div>
+    <div id="pend"></div>
+    <div id="out"></div>
+  </section>
+</main>
+<div class="bar">
+  <button id="ver" type="button">Ver texto</button>
+  <button id="share" type="button">Compartilhar</button>
+  <button id="txt" type="button">Baixar .txt</button>
+  <button id="copy" type="button" class="p">Copiar</button>
+</div>
+<div id="dls"></div>
+<dialog id="dlgBOs" aria-labelledby="tBOs">
+  <h2 id="tBOs">Meus BOs</h2>
+  <div id="lista"></div>
+  <div style="margin-top:12px"><label for="dias">Apagar sozinho os BOs sem alteração há</label>
+  <select id="dias"><option value="3">3 dias</option><option value="7">7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option><option value="0">Nunca apagar</option></select></div>
+  <div id="apr"></div>
+  <div class="acts"><button type="button" data-fecha="dlgBOs" class="p">Fechar</button></div>
+</dialog>
+<dialog id="dlgMod" aria-labelledby="tMod">
+  <h2 id="tMod">Meus modelos</h2>
+  <div id="modLista"></div>
+  <h3 id="modTit" style="margin:16px 0 8px">Novo modelo</h3>
+  <label for="modNome">Nome da ocorrência</label><input id="modNome" autocomplete="off" placeholder="Ex.: Embriaguez ao volante">
+  <label for="modTexto" style="margin-top:10px">Texto do modelo</label>
+  <textarea id="modTexto" style="min-height:220px" placeholder="Cole aqui o modelo. Onde tiver xxxx ou ____ vira um campo."></textarea>
+  <p class="tip">Para dar nome ao campo, use colchetes: <strong>[CONDUTOR]</strong>. Para lista de opções: <strong>[DESTINO: PÁTIO | PROPRIETÁRIO]</strong>. Estes já vêm da equipe: [ENCARREGADO], [MOTORISTA], [VIATURA], [COP ENCARREGADO], [COP MOTORISTA].</p>
+  <p class="tip">Não deixe dados de pessoas no modelo.</p>
+  <div id="modCampos"></div>
+  <div class="acts"><button type="button" id="modAchar">Achar lacunas</button><button type="button" id="modSalvar" class="p">Salvar modelo</button><button type="button" data-fecha="dlgMod">Fechar</button></div>
+</dialog>
+<dialog id="dlgRes" aria-labelledby="tRes">
+  <h2 id="tRes">Resumo para WhatsApp</h2>
+  <p class="tip" id="resTip"></p>
+  <div id="resOp"></div>
+  <label for="resTx">Você pode editar antes de enviar</label>
+  <textarea id="resTx" style="min-height:230px;text-transform:none"></textarea>
+  <div class="acts"><button type="button" id="resCopia" class="p">Copiar resumo</button><button type="button" id="resShare">Compartilhar</button><button type="button" data-fecha="dlgRes">Fechar</button></div>
+</dialog>
+<dialog id="dlgPt" aria-labelledby="tPt">
+  <h2 id="tPt">Revisar português</h2>
+  <p class="tip">Desmarque o que não deve mudar, como nomes próprios.</p>
+  <div id="ptLista"></div>
+  <div class="acts"><button type="button" id="ptOk" class="p">Corrigir marcados</button><button type="button" data-fecha="dlgPt">Cancelar</button></div>
+</dialog>
+<dialog id="dlgConf" aria-labelledby="tConf">
+  <h2 id="tConf">Confira antes de usar</h2>
+  <div id="conf"></div>
+  <div class="acts"><button type="button" data-fecha="dlgConf" class="p">Voltar e corrigir</button><button type="button" id="mesmo">Continuar mesmo assim</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
 <script>
-(() => {
-  'use strict';
-  const CREW_KEY = 'boe_rapm_ctb_equipes_v1';
-  const form = document.getElementById('boForm');
-  if (!form) return;
-  const sections = Array.from(form.querySelectorAll(':scope > .section-card')).filter(el => el.id !== 'validacaoBox');
-  let etapa = 0;
-  const $ = (id) => document.getElementById(id);
-  const atualizarGuia = () => {
-    etapa = Math.max(0, Math.min(etapa, sections.length - 1));
-    $('guiaEtapa').textContent = `Etapa ${etapa + 1} de ${sections.length}`;
-    $('guiaProgresso').style.width = `${((etapa + 1) / sections.length) * 100}%`;
-    $('guiaAnterior').disabled = etapa === 0;
-    $('guiaProxima').textContent = etapa === sections.length - 1 ? 'Ir para conferência' : 'Próxima etapa';
-    sections.forEach((el, i) => el.classList.toggle('guide-current', i === etapa));
-  };
-  const irEtapa = (n) => {
-    etapa = Math.max(0, Math.min(n, sections.length - 1));
-    atualizarGuia();
-    sections[etapa].scrollIntoView({behavior:'smooth', block:'start'});
-  };
-  $('guiaAnterior').addEventListener('click', () => irEtapa(etapa - 1));
-  $('guiaProxima').addEventListener('click', () => {
-    if (etapa < sections.length - 1) irEtapa(etapa + 1);
-    else { $('guiaValidar').click(); $('validacaoBox').scrollIntoView({behavior:'smooth',block:'center'}); }
-  });
-  $('guiaValidar').addEventListener('click', () => {
-    $('btnValidar').click();
-  });
-  sections.forEach((section, i) => {
-    const title = section.querySelector('.section-title');
-    if (!title) return;
-    title.addEventListener('dblclick', () => irEtapa(i));
-  });
-  const lerEquipes = () => {
-    try { const x = JSON.parse(localStorage.getItem(CREW_KEY) || '[]'); return Array.isArray(x) ? x : []; }
-    catch (_) { return []; }
-  };
-  const renderEquipes = () => {
-    const select = $('equipeSalva');
-    if (!select) return;
-    const atual = select.value;
-    select.innerHTML = '<option value="">Selecione um perfil salvo</option>';
-    lerEquipes().forEach((e, i) => {
-      const op = document.createElement('option'); op.value = String(i); op.textContent = e.nome || `Equipe ${i+1}`; select.appendChild(op);
-    });
-    if ([...select.options].some(o => o.value === atual)) select.value = atual;
-  };
-  $('salvarEquipe').addEventListener('click', () => {
-    const equipe = {
-      nome: (prompt('Nome para identificar este perfil de equipe/base:') || '').trim(),
-      equipeViatura: $('equipeViatura').value.trim(),
-      viaturaPrefixo: $('viaturaPrefixo').value.trim(),
-      baseOperacional: $('baseOperacional').value.trim(),
-      municipioLocal: $('municipioLocal').value.trim()
-    };
-    if (!equipe.nome) return;
-    if (![equipe.equipeViatura,equipe.viaturaPrefixo,equipe.baseOperacional,equipe.municipioLocal].some(Boolean)) { alert('Preencha ao menos um dado da equipe/base antes de salvar.'); return; }
-    const lista = lerEquipes();
-    const idx = lista.findIndex(x => x.nome.toLocaleLowerCase('pt-BR') === equipe.nome.toLocaleLowerCase('pt-BR'));
-    if (idx >= 0) { if (!confirm('Já existe um perfil com esse nome. Deseja substituir?')) return; lista[idx] = equipe; }
-    else lista.push(equipe);
-    try { localStorage.setItem(CREW_KEY, JSON.stringify(lista)); renderEquipes(); $('equipeSalva').value = String(lista.findIndex(x => x.nome === equipe.nome)); alert('Perfil de equipe salvo somente neste aparelho.'); }
-    catch (_) { alert('Não foi possível salvar. O armazenamento local pode estar cheio ou bloqueado.'); }
-  });
-  $('carregarEquipe').addEventListener('click', () => {
-    const i = Number($('equipeSalva').value); const lista = lerEquipes();
-    if (!Number.isInteger(i) || !lista[i]) { alert('Selecione um perfil salvo.'); return; }
-    ['equipeViatura','viaturaPrefixo','baseOperacional','municipioLocal'].forEach(k => { $(k).value = lista[i][k] || ''; });
-    form.dispatchEvent(new Event('input', {bubbles:true}));
-    alert('Dados da equipe/base aplicados. Confira antes de gerar.');
-  });
-  $('excluirEquipe').addEventListener('click', () => {
-    const i = Number($('equipeSalva').value); const lista = lerEquipes();
-    if (!Number.isInteger(i) || !lista[i]) { alert('Selecione um perfil salvo.'); return; }
-    if (!confirm(`Excluir o perfil "${lista[i].nome}" deste aparelho?`)) return;
-    lista.splice(i,1); localStorage.setItem(CREW_KEY, JSON.stringify(lista)); renderEquipes();
-  });
-  // Update the guide when the user changes sections using normal scrolling.
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => {
-      const visible = entries.filter(e => e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
-      if (visible) { const idx = sections.indexOf(visible.target); if (idx >= 0 && idx !== etapa) { etapa = idx; atualizarGuia(); } }
-    }, {root:null, threshold:[0.2,0.45,0.7]});
-    sections.forEach(el => observer.observe(el));
-  }
-  renderEquipes(); atualizarGuia();
-})();
-</script>
+"use strict";
+/* ========= CAMPOS =========
+   Para mudar rótulos, opções e frases prontas, edite aqui.
+   t: text | area | sel | ck ;  chips: frases de 1 toque ;  show: quando aparece */
+const f=(k,l,o={})=>({k,l,...o});
+const SECOES=[
+ {t:"Equipe (fica salva para os próximos BOs)",r:"eq",c:[
+  f("enc","Encarregado",{ph:"Ex.: SD PM SOBRENOME"}),f("mot","Motorista",{ph:"Ex.: SD PM SOBRENOME"}),
+  f("vtr","Viatura",{ph:"R-044xx"}),f("base","Acionada via",{w:1}),
+  f("copEnc","COP do encarregado nº"),f("copMot","COP do motorista nº"),
+  f("etiMod","Etilômetro (modelo)"),f("etiSer","Etilômetro nº de série")]},
+ {t:"Local",r:"b",c:[
+  f("sp","Rodovia (sigla)",{dl:"sp",ph:"SP-330"}),f("rod","Nome da rodovia",{dl:"rod",ph:"Ex.: Anhanguera"}),
+  f("km","KM",{ph:"000,000"}),f("sent","Sentido",{t:"sel",o:["NORTE","SUL","LESTE","OESTE"]}),
+  f("mun","Município",{dl:"mun"}),f("vel","Velocidade da placa R-19 (km/h)",{im:"numeric"}),
+  f("r19","KM da placa R-19",{ph:"000+000"}),f("r19s","Sentido da placa R-19",{t:"sel",o:["NORTE","SUL","LESTE","OESTE"]}),
+  f("sit","Situação do local na chegada",{t:"area",ph:"Posição dos veículos, sinalização, concessionária no local...",chips:[
+   "OS VEÍCULOS ENCONTRAVAM-SE NO ACOSTAMENTO","OS VEÍCULOS ENCONTRAVAM-SE SOBRE A FAIXA DE ROLAMENTO","LOCAL SINALIZADO PELA CONCESSIONÁRIA","LOCAL SEM SINALIZAÇÃO, SENDO SINALIZADO PELA EQUIPE"]}),
+  f("transito","Houve bloqueio de faixa / trânsito prejudicado",{t:"ck"})]},
+ {t:"Sinistro",r:"b",c:[
+  f("vitima","Vítima",{t:"sel",o:["SEM VÍTIMA","COM VÍTIMA","COM VÍTIMA FATAL"]}),
+  f("tipo","Tipo",{t:"sel",o:["COLISÃO TRASEIRA","COLISÃO LATERAL","COLISÃO TRANSVERSAL","COLISÃO FRONTAL","ENGAVETAMENTO","CHOQUE","TOMBAMENTO","CAPOTAMENTO","ATROPELAMENTO"]}),
+  f("atrop","Quem foi atropelado",{w:1,ph:"Pedestre (nome e RG) ou animal",show:s=>s.b.tipo==="ATROPELAMENTO"}),
+  f("din","Dinâmica (continua a frase \"..., onde\")",{t:"area",chips:[
+   "O VEÍCULO 1 TRANSITAVA PELA FAIXA ___ QUANDO COLIDIU CONTRA A TRASEIRA DO VEÍCULO 2, QUE SEGUIA À SUA FRENTE NO MESMO SENTIDO",
+   "O VEÍCULO 1, AO MUDAR DA FAIXA ___ PARA A FAIXA ___, COLIDIU LATERALMENTE COM O VEÍCULO 2",
+   "O CONDUTOR DO VEÍCULO 1 PERDEU O CONTROLE DA DIREÇÃO, VINDO A CHOCAR-SE CONTRA ___",
+   "O CONDUTOR DO VEÍCULO 1 PERDEU O CONTROLE DA DIREÇÃO, VINDO A TOMBAR SOBRE ___"]}),
+  f("fren","Houve marca de frenagem",{t:"ck"}),
+  f("frenTx","Descrição da frenagem",{w:1,ph:"Ex.: 12 metros, na faixa 2",show:s=>s.b.fren})]},
+ {t:"Veículos",rep:"v",nome:"Veículo",c:[
+  f("mod","Marca / modelo"),f("placa","Placa"),f("cond","Condutor"),f("rg","RG do condutor"),
+  f("odo","Odômetro",{ph:"km",chips:["PREJUDICADO"]}),f("carga","Carga (se transportava)",{ph:"Deixe vazio se não havia"}),
+  f("eti","Etilômetro",{t:"sel",o:["REALIZADO","RECUSADO","NÃO OFERTADO"]}),
+  f("etiN","Teste nº",{show:(s,v)=>v.eti==="REALIZADO"}),
+  f("etiR","Resultado (mg/L)",{ph:"0,00",im:"decimal",show:(s,v)=>v.eti==="REALIZADO"}),
+  f("obj","Objetos no interior",{w:1,chips:["NADA DE VALOR DECLARADO PELO CONDUTOR","PERTENCES PESSOAIS RETIRADOS PELO CONDUTOR"]}),
+  f("ait","Autuações, RV ou RD",{w:1,ph:"Nº do AIT, RV, RD e artigo",chips:["SEM AUTUAÇÕES"]}),
+  f("lib","Liberação",{w:1,ph:"Para quem, para onde foi, quem removeu",chips:["LIBERADO NO LOCAL AO PRÓPRIO CONDUTOR","REMOVIDO PELO GUINCHO DA CONCESSIONÁRIA PARA ___"]})]},
+ {t:"Vítimas",rep:"vit",nome:"Vítima",show:s=>!!s.b.vitima&&s.b.vitima!=="SEM VÍTIMA",c:[
+  f("nome","Nome"),f("rg","RG"),
+  f("st","Situação",{t:"sel",o:["SOCORRIDA","RECUSOU SOCORRO","ÓBITO NO LOCAL"]}),
+  ...[["uni","Unidade que socorreu"],["prof","Profissionais do socorro"],["hosp","Hospital"],["med","Médico(a)"],["crm","CRM"],["pront","Prontuário nº"]]
+   .map(([k,l])=>f(k,l,{dl:k==="uni"||k==="hosp"?k:"",show:(s,v)=>v.st==="SOCORRIDA"})),
+  f("constat","Quem constatou o óbito",{show:(s,v)=>v.st==="ÓBITO NO LOCAL"})]},
+ {t:"Perícia e delegacia",r:"b",c:[
+  f("per","Perícia compareceu ao local",{t:"ck"}),
+  ...[["perV","Viatura da perícia","S-xxxx"],["perP","Perito"],["perF","Fotógrafo"],["perI","Início","00:00"],["perT","Término","00:00"],["perL","Laudo nº"]]
+   .map(([k,l,ph])=>f(k,l,{ph,show:s=>s.b.per})),
+  f("dp","Delegacia",{t:"sel",w:1,o:["DELEGADO DISPENSOU","NÃO PRECISA APRESENTAR","APRESENTADA NO DP"]}),
+  f("dpM","Município da CPJ",{dl:"mun",show:s=>/^(DEL|APR)/.test(s.b.dp||"")}),
+  f("dpD","Delegado(a)",{dl:"dpD",ph:"Só o nome",show:s=>/^(DEL|APR)/.test(s.b.dp||"")}),
+  f("dpP","Providências do delegado",{t:"area",show:s=>/^APR/.test(s.b.dp||"")})]},
+ {t:"Remoção para local seguro",r:"b",c:[
+  f("rem","Veículos retirados da via por risco à segurança",{t:"ck",tip:"Não usar esta lei em acidente ocorrido durante acompanhamento. Retirar o veículo perpendicularmente, nunca levar para posto. Não jogar pó de serra, salvo óleo ou combustível."}),
+  f("remD","Removidos para",{t:"sel",o:["ACOSTAMENTO","ÁREA LINDEIRA","CANTEIRO"],show:s=>s.b.rem}),
+  f("remL","Base legal",{t:"sel",o:["LEI FEDERAL 5970/73","LEI FEDERAL 6174/74"],show:s=>s.b.rem,tip:"6174/74: ocorrência com militares. Informar o CGP e verificar a remoção com o oficial PPJM."})]},
+ {t:"Apoios",rep:"ap",nome:"Apoio",c:[
+  f("q","Quando chegou",{t:"sel",o:["ANTES DA US","APÓS A US"]}),f("v","Viatura"),f("e","Encarregado")]},
+ {t:"Fechamento",r:"b",c:[
+  f("ppri","PPRI nº"),
+  f("dano","Houve dano ao patrimônio",{t:"ck"}),
+  f("danoQ","O que foi danificado e quantidade",{w:1,ph:"Ex.: 3 lâminas de defensa metálica",show:s=>s.b.dano}),
+  f("danoF","Funcionário que constatou",{show:s=>s.b.dano}),
+  f("inst","Houve instabilidade do sistema durante a elaboração",{t:"ck"})]}
+];
 
+/* ========= SUGESTÕES =========
+   Rodovias com um só nome completam sozinhas; as outras só aparecem como sugestão. */
+const RODOVIAS={"SP-330":["ANHANGUERA"],"SP-348":["DOS BANDEIRANTES"],"SP-310":["WASHINGTON LUÍS"],"SP-304":["LUIZ DE QUEIROZ"],"SP-065":["DOM PEDRO I"],"SP-280":["PRESIDENTE CASTELLO BRANCO"],"SP-270":["RAPOSO TAVARES"],"SP-160":["DOS IMIGRANTES"],"SP-150":["ANCHIETA"],"SP-334":["CÂNDIDO PORTINARI"],"SP-147":["ENGENHEIRO JOÃO TOSELLO","DEPUTADO LAÉRCIO CORTE"],"SP-322":["ATTÍLIO BALBO","ARMANDO DE SALLES OLIVEIRA"]};
+const MUNICIPIOS=["LIMEIRA","AMERICANA","ARARAS","ARTUR NOGUEIRA","CAMPINAS","CONCHAL","CORDEIRÓPOLIS","COSMÓPOLIS","ENGENHEIRO COELHO","IRACEMÁPOLIS","LEME","MOGI MIRIM","NOVA ODESSA","PIRACICABA","PIRASSUNUNGA","RIO CLARO","SANTA BÁRBARA D'OESTE","SANTA GERTRUDES","SUMARÉ"];
+
+/* ========= ESTADO ========= */
+const PADRAO_EQ={base:"BASE DO POLICIAMENTO RODOVIÁRIO DO MUNICÍPIO DE LIMEIRA-SP (BOP 330/3)",etiMod:"ELEC BAF-300"};
+const novoBO=()=>({b:{},v:[{},{}],vit:[{}],ap:[],tipo:"",mn:"",mt:"",m:{}});
+const ler=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const apagar=k=>{try{localStorage.removeItem(k)}catch{}};
+const equipe=()=>({...PADRAO_EQ,...ler("bo_equipe")});
+const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const chaves=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith("bo:"))}catch{return []}};
+const temDado=x=>[x.b,x.m||{},...x.v,...x.vit,...x.ap].some(o=>Object.values(o).some(Boolean));
+const DIA=864e5,dias=()=>ler("bo_dias")??7;
+// traz o rascunho da versão anterior
+{const a=ler("bo_rascunho");if(a){const x={...novoBO(),...a};if(!temDado(x)||gravar("bo:"+novoId(),{...x,eq:equipe(),at:Date.now()}))apagar("bo_rascunho")}}
+function limparVelhos(){const d=dias();if(d)chaves().forEach(k=>{const x=ler(k);if(x&&Date.now()-x.at>d*DIA)apagar(k)})}
+limparVelhos();
+const listaBOs=()=>chaves().map(k=>({id:k.slice(3),...ler(k)})).filter(x=>x.b).sort((a,b)=>b.at-a.at);
+let ID,S;
+function abrir(id){
+  const x=id&&ler("bo:"+id);
+  ID=x?id:novoId();
+  S=x?{eq:{...PADRAO_EQ,...x.eq},b:x.b,v:x.v,vit:x.vit,ap:x.ap,tipo:x.tipo||"",mn:x.mn||"",mt:x.mt||"",m:x.m||{}}:{eq:equipe(),...novoBO()};
+  gravar("bo_atual",ID);
+}
+{const a=ler("bo_atual");abrir(a&&ler("bo:"+a)?a:a?null:listaBOs()[0]?.id)}
+function salvar(){
+  const ok=temDado(S)?gravar("bo:"+ID,{eq:S.eq,b:S.b,v:S.v,vit:S.vit,ap:S.ap,tipo:S.tipo,mn:S.mn,mt:S.mt,m:S.m,at:Date.now()}):(apagar("bo:"+ID),gravar("bo_atual",ID));
+  $("#erro").hidden=ok;
+}
+const get=p=>p.split(".").reduce((o,k)=>o?.[k],S);
+const set=(p,v)=>{const a=p.split("."),u=a.pop();a.reduce((o,k)=>o[k],S)[u]=v};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=s=>document.querySelector(s);
+
+/* ========= MODELOS PRÓPRIOS =========
+   [NOME] vira campo; [NOME: A | B] vira lista; nomes repetidos são o mesmo campo. */
+const modelos=()=>ler("bo_modelos")||[];
+const RE_CAMPO=/\[([^\]\n]{1,300})\]/g;
+const nomeCampo=x=>(x.includes("|")&&x.includes(":")?x.slice(0,x.indexOf(":")):x.includes("|")?"OPÇÃO "+x.split("|")[0]:x).trim();
+const chaveCampo=x=>semAc(nomeCampo(x).toUpperCase()).replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"")||"CAMPO";
+const DA_EQUIPE={ENCARREGADO:"eq.enc",MOTORISTA:"eq.mot",VIATURA:"eq.vtr",COP_ENCARREGADO:"eq.copEnc",COP_MOTORISTA:"eq.copMot"};
+const LONGO=/DINAMICA|DESCRICAO|RELATO|SITUACAO|VERSAO|HISTORICO|PROVIDENCIA|DEPOIMENTO|FATOS|OBJETOS|MATERIAIS/;
+function camposModelo(t){
+  const m=new Map();
+  for(const [,x] of t.matchAll(RE_CAMPO)){
+    const k=chaveCampo(x);if(m.has(k))continue;
+    const c={k,l:nomeCampo(x),eq:DA_EQUIPE[k]};
+    if(x.includes("|")){c.t="sel";c.o=(x.includes(":")?x.slice(x.indexOf(":")+1):x).split("|").map(y=>y.trim()).filter(Boolean)}
+    else if(LONGO.test(k))c.t="area";
+    m.set(k,c);
+  }
+  return [...m.values()];
+}
+// troca xxxx e ____ por [NOME], usando as palavras que vêm antes como nome
+function acharLacunas(t){
+  t=t.toUpperCase().replace(/\r/g,"");
+  const usados=new Set([...t.matchAll(RE_CAMPO)].map(x=>chaveCampo(x[1])));
+  return t.replace(/\[[^\]\n]*\]|(?<!\p{L})X{2,}(?:[.,:+\/]X+)*(?!\p{L})|_{3,}/gu,(a,i)=>{
+    if(a[0]==="[")return a;
+    const linha=t.slice(t.lastIndexOf("\n",i-1)+1,i).replace(/\[[^\]]*\]|X{2,}|_{3,}/g," ");
+    const pal=z=>(z.match(/\p{L}+/gu)||[]);
+    let w=pal(linha.split(/[.,;:()]/).pop());if(!w.length)w=pal(linha);
+    w=w.slice(-3);while(w.length>1&&/^(E|O|A|OS|AS|DE|DO|DA|DOS|DAS|NO|NA|PELO|PELA|AO|COM|EM|PARA|SOB)$/.test(w[0]))w.shift();
+    const base=w.join(" ")||"CAMPO";let n=base,j=2;
+    while(usados.has(chaveCampo(n)))n=base+" "+j++;
+    usados.add(chaveCampo(n));return `[${n}]`;
+  });
+}
+let editando=null;
+function previa(){
+  const c=camposModelo($("#modTexto").value.toUpperCase());
+  $("#modCampos").innerHTML=c.length?`<p class="tip">Campos encontrados (${c.length}): ${esc(c.map(x=>x.l+(x.eq?" (da equipe)":"")).join(", "))}.</p>`:"";
+}
+function telaModelos(id){
+  const T=modelos(),t=T.find(x=>x.id===id);editando=t?id:null;
+  $("#modLista").innerHTML=T.map(x=>`<div class="bo"><div><strong>${esc(x.n)}</strong><small>${camposModelo(x.t).length} campos</small></div><button type="button" data-edmod="${x.id}">Editar</button><button type="button" data-delmod="${x.id}">Apagar</button></div>`).join("")||'<p class="tip">Nenhum modelo seu ainda. O de sinistro já vem pronto.</p>';
+  $("#modTit").textContent=t?"Editar: "+t.n:"Novo modelo";$("#modNome").value=t?.n||"";$("#modTexto").value=t?.t||"";previa();
+}
+function salvarModelo(){
+  const n=$("#modNome").value.trim().toUpperCase(),t=acharLacunas($("#modTexto").value).trim();
+  if(!n||!t){aviso(n?"Cole o texto do modelo.":"Dê um nome ao modelo.");return}
+  const T=modelos(),id=editando||novoId(),i=T.findIndex(x=>x.id===id),novo={id,n,t};
+  if(i>=0)T[i]=novo;else T.push(novo);
+  if(!gravar("bo_modelos",T)){aviso("Não consegui salvar o modelo neste navegador.");return}
+  if(i<0&&!temDado(S)||S.tipo===id)usarModelo(id);else montar();
+  $("#dlgMod").close();aviso("Modelo salvo.");
+}
+function usarModelo(id){
+  const t=modelos().find(x=>x.id===id);
+  S.tipo=t?id:"";S.mn=t?.n||"";S.mt=t?.t||"";montar();salvar();
+}
+
+/* ========= FRASES PRÓPRIAS ========= */
+const frases=()=>ler("bo_frases")||{};
+function salvarFrase(k,p){
+  const v=limpo(get(p)),F=frases(),l=F[k]||[];
+  if(!v){aviso("Escreva o texto no campo antes de salvar.");return}
+  if(l.includes(v)){aviso("Essa frase já está salva.");return}
+  if(/[A-Z]{3}-?\d[A-Z0-9]\d{2}|\d[\d.\-\/]{5,}/.test(v)&&!confirm("Esta frase parece ter placa ou número de documento. Salvar mesmo assim? O ideal é trocar por ___ antes."))return;
+  F[k]=[v,...l].slice(0,15);
+  if(gravar("bo_frases",F)){montar();aviso("Frase salva.")}else aviso("Não consegui salvar a frase neste navegador.");
+}
+
+/* ========= RESUMO PARA WHATSAPP =========
+   Nunca entra sozinho: nome de envolvido, RG, placa, hospital, prontuário e texto livre. */
+function resumo(){
+  const l=[],b=S.b,ad=(r,v)=>{if(v)l.push(`${r}: ${v}`)};
+  if(S.mt){
+    l.push(`*${S.mn}*`);
+    document.querySelectorAll("#resOp input:checked").forEach(e=>ad(e.dataset.r,limpo(get(e.dataset.res))));
+  }else{
+    l.push(`*SINISTRO DE TRÂNSITO${b.vitima?" "+b.vitima:""}*`);
+    ad("Tipo",b.tipo);
+    ad("Local",[[limpo(b.sp),limpo(b.rod)].filter(Boolean).join(" "),limpo(b.km)&&"KM "+limpo(b.km),b.sent&&"sentido "+b.sent,limpo(b.mun)].filter(Boolean).join(", "));
+    const v=S.v.filter(x=>Object.values(x).some(Boolean));
+    if(v.length)ad("Veículos",v.length+(v.some(x=>limpo(x.mod))?` (${v.map(x=>limpo(x.mod)||"não informado").join(", ")})`:""));
+    if(b.vitima&&b.vitima!=="SEM VÍTIMA"){
+      const n=t=>S.vit.filter(x=>x.st===t).length;
+      ad("Vítimas",[["SOCORRIDA","socorrida(s)"],["RECUSOU SOCORRO","recusou socorro"],["ÓBITO NO LOCAL","óbito(s) no local"]].filter(([t])=>n(t)).map(([t,r])=>`${n(t)} ${r}`).join(", "));
+    }
+    if(b.transito)ad("Trânsito","parcialmente prejudicado durante o atendimento");
+    if(b.per)ad("Perícia","compareceu ao local");
+    ad("Delegacia",b.dp&&{D:"apresentação dispensada pelo delegado",N:"sem necessidade de apresentação",A:"apresentada no DP"+(limpo(b.dpM)?" de "+limpo(b.dpM):"")}[b.dp[0]]);
+    if(b.dano)ad("Dano ao patrimônio","sim");
+    ad("PPRI",limpo(b.ppri));
+  }
+  ad("Viatura",limpo(S.eq.vtr));ad("Encarregado",limpo(S.eq.enc));
+  $("#resTx").value=l.join("\n");
+}
+function abrirResumo(){
+  const c=S.mt?camposModelo(S.mt).filter(x=>!x.eq&&limpo(get("m."+x.k))):[];
+  $("#resTip").textContent=S.mt?"Marque o que pode ir no resumo. Deixe de fora nomes, documentos e placas.":"Sem nomes dos envolvidos, RG, placas nem dados médicos. Confira antes de enviar.";
+  $("#resOp").innerHTML=c.map((x,i)=>`<div class="ck"><input type="checkbox" id="rs${i}" data-res="m.${x.k}" data-r="${esc(x.l)}"><label for="rs${i}">${esc(x.l)}</label></div>`).join("");
+  resumo();$("#dlgRes").showModal();
+}
+
+/* ========= FORMULÁRIO ========= */
+let conds=[];
+function campo(c,p,item){
+  const id="f-"+p.replace(/\./g,"-"),v=get(p),at=`id="${id}" data-p="${p}"`;
+  if(c.show)conds.push({id:"w-"+id,fn:()=>c.show(S,item!=null?get(item):null)});
+  const tip=c.tip?`<p class="tip">${esc(c.tip)}</p>`:"";
+  if(c.t==="ck")return `<div class="w" id="w-${id}"><div class="ck"><input type="checkbox" ${at} ${v?"checked":""}><label for="${id}">${esc(c.l)}</label></div>${tip}</div>`;
+  let h;
+  if(c.t==="sel")h=`<select ${at}><option value="">Selecione</option>${c.o.map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  else if(c.t==="area")h=`<textarea ${at} placeholder="${esc(c.ph)}">${esc(v)}</textarea>`;
+  else h=`<input ${at} value="${esc(v)}" placeholder="${esc(c.ph)}" autocomplete="off" ${c.dl?`list="dl-${c.dl}"`:""} ${c.im?`inputmode="${c.im}"`:""}>`;
+  const fk=(p.startsWith("m.")?"m_":"")+c.k,meus=c.chips||c.t==="area"?frases()[fk]||[]:[];
+  const minhas=c.chips||c.t==="area"?`<div class="chips">${meus.map((x,i)=>`<span class="fr"><button type="button" data-chip="${p}" data-tx="${esc(x)}">${esc(x.length>62?x.slice(0,60)+"…":x)}</button><button type="button" data-delfr="${fk}|${i}" aria-label="Apagar frase: ${esc(x.slice(0,40))}">✕</button></span>`).join("")}<button type="button" class="sv" data-svfr="${fk}|${p}">+ Salvar como frase minha</button></div>`:"";
+  const ch=c.chips?`<div class="chips">${c.chips.map(x=>`<button type="button" data-chip="${p}" data-tx="${esc(x)}">${esc(x.length>62?x.slice(0,60)+"…":x)}</button>`).join("")}</div>`:"";
+  return `<div class="${c.w||c.t==="area"?"w":""}" id="w-${id}"><label for="${id}">${esc(c.l)}</label>${h}${ch}${minhas}${tip}</div>`;
+}
+function montar(){
+  conds=[];
+  const partes=SECOES.map((s,i)=>{
+    conds.push({id:"s"+i,fn:()=>(!i||!S.mt)&&(!s.show||!!s.show(S))});
+    const corpo=s.rep
+      ?S[s.rep].map((_,n)=>`<div class="item"><div class="ih"><h3>${s.nome} ${n+1}</h3><button type="button" data-del="${s.rep}.${n}">Remover</button></div><div class="grid">${s.c.map(c=>campo(c,`${s.rep}.${n}.${c.k}`,`${s.rep}.${n}`)).join("")}</div></div>`).join("")+`<button type="button" data-add="${s.rep}">Adicionar ${s.nome.toLowerCase()}</button>`
+      :`<div class="grid">${s.c.map(c=>campo(c,`${s.r}.${c.k}`)).join("")}</div>`;
+    return `<section id="s${i}"><h2>${esc(s.t)}</h2>${corpo}</section>`;
+  });
+  const T=modelos(),orfao=S.mt&&!T.some(t=>t.id===S.tipo);
+  partes.unshift(`<section><h2>Tipo de ocorrência</h2><label for="tipo">Modelo</label><select id="tipo"><option value="">Sinistro de trânsito</option>${T.map(t=>`<option value="${t.id}" ${t.id===S.tipo?"selected":""}>${esc(t.n)}</option>`).join("")}${orfao?`<option value="${esc(S.tipo)}" selected>${esc(S.mn)} (modelo apagado)</option>`:""}</select><div class="acts"><button type="button" id="abreMod">Meus modelos</button></div></section>`);
+  if(S.mt){const c=camposModelo(S.mt).filter(c=>!c.eq);partes.splice(2,0,`<section><h2>${esc(S.mn)}</h2>${c.length?`<div class="grid">${c.map(x=>campo(x,"m."+x.k)).join("")}</div>`:'<p class="tip">Este modelo não tem campos para preencher.</p>'}</section>`)}
+  $("#form").innerHTML=partes.join("");
+  atualizar();
+}
+
+/* ========= TEXTO DO BO ========= */
+function gerar(){
+  const falta=[],avisos=[],L=[];let n=0;
+  // M: campo obrigatório; vazio vira [FALTA: ...]
+  const M=(p,rot)=>{
+    const v=String(get(p)??"").trim().replace(/[.\s]+$/,"").toUpperCase();
+    if(!v){falta.push({p,rot});return `[FALTA: ${rot.toUpperCase()}]`}
+    if(v.includes("___"))falta.push({p,rot:rot+" (lacuna)"});
+    return v;
+  };
+  const item=(t,subs=[])=>{n++;L.push([`${n}- ${t}`,...subs.map((x,i)=>`${n}.${i+1}. ${x}`)].join("\n"))};
+  if(S.mt){
+    const C=camposModelo(S.mt),texto=S.mt.replace(RE_CAMPO,(_,x)=>{const k=chaveCampo(x),c=C.find(y=>y.k===k);return c?M(c.eq||"m."+k,c.l):_});
+    const vistos=new Set();
+    return {texto,avisos,falta:falta.filter(x=>!vistos.has(x.p)&&vistos.add(x.p))};
+  }
+  const b=S.b,V=S.v,cada=fn=>V.map((v,i)=>fn(`v.${i}.`,i+1,v));
+  const lista=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" E "+a.at(-1);
+
+  item(`ESTA UNIDADE DE SERVIÇO (US), COMPOSTA PELO ENCARREGADO ${M("eq.enc","encarregado")} E PELO MOTORISTA ${M("eq.mot","motorista")}, COM A VIATURA ${M("eq.vtr","viatura")}, FOI ACIONADA VIA ${M("eq.base","acionada via")} PARA ATENDIMENTO DE SINISTRO NA ${M("b.sp","sigla da rodovia")} RODOVIA ${M("b.rod","nome da rodovia")}, KM ${M("b.km","km")} (${M("b.sent","sentido")}), MUNICÍPIO DE ${M("b.mun","município")}.`);
+  item(`NO LOCAL DOS FATOS, ${M("b.sit","situação do local")}.`);
+
+  const env=cada((p,i)=>`O VEÍCULO ${i}, ${M(p+"mod",`veículo ${i}: marca/modelo`)}, PLACA ${M(p+"placa",`veículo ${i}: placa`)}, CONDUZIDO POR ${M(p+"cond",`veículo ${i}: condutor`)}, RG ${M(p+"rg",`veículo ${i}: RG`)}`);
+  if(b.tipo==="ATROPELAMENTO")env.push(M("b.atrop","quem foi atropelado"));
+  const sub3=[];
+  if(b.fren)sub3.push(`MARCA DE FRENAGEM: ${M("b.frenTx","descrição da frenagem")}.`);
+  cada((p,i,v)=>{if((v.carga||"").trim())sub3.push(`VEÍCULO ${i} TRANSPORTANDO ${M(p+"carga","carga")}.`)});
+  item(`ATRAVÉS DOS DANOS, VESTÍGIOS E VERSÕES COLHIDAS É POSSÍVEL CONSTATAR QUE SE TRATA DE UM SINISTRO DE TRÂNSITO ${M("b.vitima","com ou sem vítima")} DO TIPO ${M("b.tipo","tipo do sinistro")} ENVOLVENDO ${lista(env)}, ONDE ${M("b.din","dinâmica")}.`,sub3);
+
+  if(b.transito)item("O TRÂNSITO NO LOCAL FICOU PARCIALMENTE PREJUDICADO DURANTE O ATENDIMENTO DA OCORRÊNCIA, SENDO ADOTADAS AS MEDIDAS DE SINALIZAÇÃO E SEGURANÇA VIÁRIA PELA EQUIPE.");
+
+  if(b.vitima&&b.vitima!=="SEM VÍTIMA"){
+    if(!S.vit.length)avisos.push("Sinistro com vítima, mas nenhuma vítima foi adicionada.");
+    else item("VÍTIMAS:",S.vit.map((v,i)=>{
+      const p=`vit.${i}.`,r=`vítima ${i+1}: `,q=`${M(p+"nome",r+"nome")}, RG ${M(p+"rg",r+"RG")}, `;
+      if(v.st==="RECUSOU SOCORRO")return q+"RECUSOU ATENDIMENTO E SOCORRO MÉDICO.";
+      if(v.st==="ÓBITO NO LOCAL")return q+`EM ÓBITO NO LOCAL, CONSTATADO POR ${M(p+"constat",r+"quem constatou o óbito")}.`;
+      if(v.st==="SOCORRIDA")return q+`SOCORRIDA PELA UNIDADE ${M(p+"uni",r+"unidade de socorro")}, PROFISSIONAIS ${M(p+"prof",r+"profissionais")}, AO ${M(p+"hosp",r+"hospital")}, ATENDIDA PELO(A) MÉDICO(A) ${M(p+"med",r+"médico")}, CRM ${M(p+"crm",r+"CRM")}, PRONTUÁRIO MÉDICO Nº ${M(p+"pront",r+"prontuário")}.`;
+      return q+M(p+"st",r+"situação")+".";
+    }));
+  }
+
+  const et=[];
+  cada((p,i,v)=>{
+    const r=`veículo ${i}: `;
+    if(!v.eti)falta.push({p:p+"eti",rot:r+"etilômetro"});
+    if(v.eti==="REALIZADO"||v.eti==="RECUSADO")et.push(`CONDUTOR DO VEÍCULO ${i} CONVIDADO A REALIZAR O TESTE DO ETILÔMETRO ATIVO CONFORME PRECONIZA O ART. 277 DO CTB. OFERTADO O ETILÔMETRO ATIVO ${M("eq.etiMod","modelo do etilômetro")} NÚMERO DE SÉRIE ${M("eq.etiSer","série do etilômetro")}. `+(v.eti==="REALIZADO"
+      ?`REALIZADO TESTE DE NÚMERO ${M(p+"etiN",r+"nº do teste")}, RESULTANDO EM ${M(p+"etiR",r+"resultado")} MG DE ÁLCOOL POR LITRO DE AR ALVEOLAR.`
+      :"O CONDUTOR RECUSOU-SE A REALIZAR O TESTE."));
+  });
+  if(et.length===1)item(et[0]);else if(et.length)item("TESTE DO ETILÔMETRO:",et);
+
+  if(b.per)item(`COMPARECEU AO LOCAL A EQUIPE DA POLÍCIA TÉCNICO-CIENTÍFICA, VIATURA ${M("b.perV","viatura da perícia")}, COMPOSTA PELO PERITO ${M("b.perP","perito")} E PELO FOTÓGRAFO ${M("b.perF","fotógrafo")};`,[
+    `PERÍCIA PERMANECEU NO LOCAL DAS ${M("b.perI","início da perícia")} ATÉ ÀS ${M("b.perT","término da perícia")};`,
+    `ELABORADO O LAUDO PERICIAL DE NÚMERO ${M("b.perL","nº do laudo")}.`]);
+
+  const dp=b.dp||"";
+  if(!dp)falta.push({p:"b.dp",rot:"delegacia"});
+  if(dp[0]==="D"){
+    if(b.per)avisos.push("A perícia está marcada como presente, mas o texto diz que o delegado a dispensou. Confira.");
+    item(`FEITO CONTATO COM A CENTRAL DE POLÍCIA JUDICIÁRIA DO MUNICÍPIO DE ${M("b.dpM","município da CPJ")}, O DELEGADO DE POLÍCIA DR. ${M("b.dpD","delegado")} DISPENSOU A PERÍCIA TÉCNICA NO LOCAL DOS FATOS BEM COMO A APRESENTAÇÃO PESSOAL DA OCORRÊNCIA, SENDO ESTA ENCAMINHADA POSTERIORMENTE CONFORME RESOLUÇÃO SSP/SP 057/2015.`);
+  }
+  if(dp[0]==="N")item("CONDUTORES ORIENTADOS QUANTO AO PRAZO DECADENCIAL DE 180 DIAS PARA POSTERIOR REPRESENTAÇÃO.");
+  if(dp[0]==="A")item(`OCORRÊNCIA APRESENTADA NA CENTRAL DE POLÍCIA JUDICIÁRIA NO MUNICÍPIO DE ${M("b.dpM","município da CPJ")}, ONDE O DELEGADO DE POLÍCIA DR. ${M("b.dpD","delegado")} TOMOU CONHECIMENTO DOS FATOS. ${M("b.dpP","providências do delegado")}.`);
+
+  if(b.rem)item(`VEÍCULOS REMOVIDOS PARA ${b.remD==="ÁREA LINDEIRA"?"A":"O"} ${M("b.remD","destino da remoção")} DEVIDO AO ALTO RISCO À EQUIPE E AOS DEMAIS USUÁRIOS DA RODOVIA, COM BASE NA ${M("b.remL","base legal da remoção")}.`);
+
+  const porVeic=(t,k,r)=>item(t,cada((p,i)=>`VEÍCULO ${i}: ${M(p+k,`veículo ${i}: ${r}`)}.`));
+  if(!V.length)avisos.push("Nenhum veículo adicionado.");
+  else{porVeic("ODÔMETRO DOS VEÍCULOS:","odo","odômetro");porVeic("OBJETOS NO INTERIOR DOS VEÍCULOS:","obj","objetos")}
+  item(`PLACA R-19 NO KM ${M("b.r19","km da placa R-19")} (${M("b.r19s","sentido da placa R-19")}) REGULAMENTANDO ${M("b.vel","velocidade da via")} KM/H.`);
+  if(V.length){porVeic("AUTUAÇÕES, RV OU RD NOS VEÍCULOS:","ait","autuações");porVeic("LIBERAÇÃO DOS VEÍCULOS:","lib","liberação")}
+
+  if(S.ap.length){
+    n++;const l=[`${n}- APOIOS:`];let k=0;
+    const grupo=(tit,q)=>{
+      const g=S.ap.map((a,i)=>[a,i]).filter(([a])=>a.q===q);if(!g.length)return;
+      k++;l.push(`${n}.${k}. ${tit}:`);
+      g.forEach(([,i],j)=>l.push(`${n}.${k}.${j+1}. VIATURA ${M(`ap.${i}.v`,`apoio ${i+1}: viatura`)}, ENCARREGADO ${M(`ap.${i}.e`,`apoio ${i+1}: encarregado`)}.`));
+    };
+    grupo("QUE JÁ ESTAVAM NO LOCAL ANTES DA CHEGADA DA US","ANTES DA US");
+    grupo("QUE CHEGARAM APÓS A US NO LOCAL","APÓS A US");
+    S.ap.forEach((a,i)=>{if(!a.q)l.push(M(`ap.${i}.q`,`apoio ${i+1}: quando chegou`))});
+    L.push(l.join("\n"));
+  }
+
+  item(`OCORRÊNCIA CADASTRADA NO PROGRAMA DE POLICIAMENTO RODOVIÁRIO INTELIGENTE (PPRI) SOB NÚMERO ${M("b.ppri","nº do PPRI")}.`);
+  item("DECLARANTES CIENTES DAS RESPONSABILIDADES CÍVEIS E PENAIS DAS INFORMAÇÕES PRESTADAS PARA ELABORAÇÃO DESTE BOLETIM DE OCORRÊNCIA, CONFORME PRECONIZA O ARTIGO 299 DO CÓDIGO PENAL BRASILEIRO.");
+  if(b.dano)item(`DANOS AO PATRIMÔNIO: ${M("b.danoQ","danos ao patrimônio")}, CONSTATADOS PELO FUNCIONÁRIO DA CONCESSIONÁRIA ${M("b.danoF","funcionário da concessionária")}.`);
+  item("EVIDÊNCIAS DIGITAIS DA OCORRÊNCIA:",[
+    `CÂMERA OPERACIONAL PORTÁTIL (COP) ENCARREGADO N° ${M("eq.copEnc","COP do encarregado")};`,
+    `CÂMERA OPERACIONAL PORTÁTIL (COP) MOTORISTA N° ${M("eq.copMot","COP do motorista")}.`]);
+  if(b.inst)item("ALGUNS DADOS PODEM TER SIDO PERDIDOS DEVIDO À INSTABILIDADE DO SISTEMA DURANTE A ELABORAÇÃO DESTE BOLETIM DE OCORRÊNCIA.");
+
+  const texto=["O PRESENTE BOLETIM DE OCORRÊNCIA FOI LAVRADO COM A FINALIDADE DE REGISTRAR A OCORRÊNCIA ABAIXO DESCRITA, SENDO AS PARTES QUALIFICADAS E SUAS VERSÕES COLHIDAS NESTE BOLETIM.",...L,"ERA O QUE HAVIA A RELATAR."].join("\n\n");
+  const vistos=new Set();
+  return {texto,avisos,falta:falta.filter(x=>!vistos.has(x.p)&&vistos.add(x.p))};
+}
+
+/* ========= CONFERÊNCIA ========= */
+function conferir(){
+  if(S.mt)return [];
+  const a=[],b=S.b,min=t=>{const m=/^\s*(\d{1,2})\s*[:hH]\s*(\d{2})\s*$/.exec(t||"");return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:null};
+  const vistas={};
+  S.v.forEach((v,i)=>{
+    const n=`Veículo ${i+1}: `,pl=(v.placa||"").toUpperCase().replace(/[\s-]/g,"");
+    if(pl&&!/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(pl))a.push(n+"a placa não está no formato ABC1234 ou ABC1D23.");
+    if(pl&&vistas[pl])a.push(n+"placa igual à do veículo "+vistas[pl]+".");
+    if(pl)vistas[pl]??=i+1;
+    const semAit=!(v.ait||"").trim()||/^\s*SEM AUTUA/i.test(v.ait);
+    if(v.eti==="REALIZADO"&&(v.etiR||"").trim()){
+      const t=v.etiR.trim().replace(",","."),x=Number(t);
+      if(!/^\d+(\.\d+)?$/.test(t))a.push(n+"o resultado do etilômetro deve ter só o número, como 0,00.");
+      else if(x>3)a.push(n+"resultado do etilômetro muito alto. Confira a vírgula.");
+      else{
+        if(x>=.05&&semAit)a.push(n+"etilômetro com resultado positivo e sem autuação preenchida.");
+        if(x>=.34&&b.dp&&!/^APR/.test(b.dp))a.push(n+"resultado de 0,34 mg/L ou mais e ocorrência não apresentada no DP.");
+      }
+    }
+    if(v.eti==="RECUSADO"&&semAit)a.push(n+"recusa do etilômetro sem autuação preenchida.");
+  });
+  if(b.per){
+    const i=min(b.perI),t=min(b.perT);
+    if((b.perI||"").trim()&&i===null||(b.perT||"").trim()&&t===null)a.push("Horário da perícia deve estar no formato 00:00.");
+    else if(i!==null&&t!==null&&t<i)a.push("O término da perícia está antes do início. Ignore se passou da meia-noite.");
+  }
+  if(b.vitima==="COM VÍTIMA"&&S.vit.some(v=>v.st==="ÓBITO NO LOCAL"))a.push("Há óbito no local, mas o sinistro está como COM VÍTIMA, e não COM VÍTIMA FATAL.");
+  if(b.sent&&b.r19s&&b.sent!==b.r19s)a.push("O sentido da placa R-19 é diferente do sentido do sinistro.");
+  return a;
+}
+
+/* ========= REVISOR DE PORTUGUÊS =========
+   Roda só no aparelho. Para ensinar uma correção nova, acrescente em TROCAS ("ERRADO:CERTO")
+   ou, se for palavra comum em BO, em VOCAB (escrita do jeito certo). */
+const TROCAS=Object.fromEntries("NAO:NÃO,SO:SÓ,JA:JÁ,ATE:ATÉ,APOS:APÓS,ATRAS:ATRÁS,TRES:TRÊS,MES:MÊS,PE:PÉ,TAMBEM:TAMBÉM,ALEM:ALÉM,POREM:PORÉM,ALGUEM:ALGUÉM,NINGUEM:NINGUÉM,OLEO:ÓLEO,AGUA:ÁGUA,AREA:ÁREA,AREAS:ÁREAS,ONIBUS:ÔNIBUS,OBITO:ÓBITO,VIDEO:VÍDEO,VIDEOS:VÍDEOS,ORGAO:ÓRGÃO,ORGAOS:ÓRGÃOS,HA:HÁ,SAIDA:SAÍDA,SAIRAM:SAÍRAM,CAIRAM:CAÍRAM,CAIDO:CAÍDO,CAIDA:CAÍDA,CAIDOS:CAÍDOS,CAIDAS:CAÍDAS,ILESO:ILESO,INICIO:INÍCIO,NIVEL:NÍVEL,MOVEL:MÓVEL,IMOVEL:IMÓVEL,FACIL:FÁCIL,DIFICIL:DIFÍCIL,ULTIMO:ÚLTIMO,ULTIMA:ÚLTIMA,UNICO:ÚNICO,UNICA:ÚNICA,MAOS:MÃOS,TRAZEIRA:TRASEIRA,TRAZEIRO:TRASEIRO,TRAZEIRAS:TRASEIRAS,TRANZITAVA:TRANSITAVA,TRANSITO:TRÂNSITO,FREIADA:FREADA,FREIOU:FREOU,FREIAR:FREAR,FREIANDO:FREANDO,COLIDIO:COLIDIU,COLIDIL:COLIDIU,ATINGIO:ATINGIU,SEGUIO:SEGUIU,PERDEO:PERDEU,BATEO:BATEU,INVADIO:INVADIU,EXCESSÃO:EXCEÇÃO,EXCESSAO:EXCEÇÃO,DERREPENTE:DE REPENTE,CONCERTEZA:COM CERTEZA,APARTIR:A PARTIR,ENCIMA:EM CIMA,MENAS:MENOS,GUINXO:GUINCHO,GUIXO:GUINCHO,RETROVIZOR:RETROVISOR,PARABRISA:PARA-BRISA,PARABRISAS:PARA-BRISAS,PARACHOQUE:PARA-CHOQUE,PARACHOQUES:PARA-CHOQUES,PARALAMA:PARA-LAMA,PARALAMAS:PARA-LAMAS,CHAGARAM:CHEGARAM,HOUVERAM:HOUVE,ASFAUTO:ASFALTO,PASAGEIRO:PASSAGEIRO,DESLISOU:DESLIZOU,DESLISAR:DESLIZAR,DESLISANDO:DESLIZANDO,VOÇE:VOCÊ,VOCE:VOCÊ".split(",").map(x=>x.split(":")));
+const VOCAB="VEÍCULO VEÍCULOS CONDUTOR CONDUTORES CONDUTORA PASSAGEIRO PASSAGEIROS PASSAGEIRA VÍTIMA VÍTIMAS MOTOCICLETA MOTOCICLISTA CAMINHÃO CAMINHÕES CAMINHONETE AUTOMÓVEL AUTOMÓVEIS ACOSTAMENTO CANTEIRO CENTRAL DEFENSA DEFENSAS METÁLICA METÁLICAS METÁLICO LÂMINA LÂMINAS ROLAMENTO RODOVIA RODOVIÁRIO RODOVIÁRIA CONCESSIONÁRIA CONCESSIONÁRIO SINALIZAÇÃO SINALIZADO SINALIZADA SINALIZADOS TRÂNSITO TRÁFEGO TRANSITAVA TRANSITAVAM TRASEIRA TRASEIRO DIANTEIRA DIANTEIRO LATERAL LATERALMENTE TRANSVERSAL FRONTAL COLISÃO COLIDIU COLIDIRAM COLIDIR COLIDIDO COLIDINDO CHOCOU CHOCAR CHOCANDO TOMBAMENTO TOMBOU TOMBANDO CAPOTAMENTO CAPOTOU CAPOTANDO ATROPELAMENTO ATROPELOU ENGAVETAMENTO CONTROLE DIREÇÃO VELOCIDADE FRENAGEM ENCONTRAVA ENCONTRAVAM ENCONTRAVA-SE ENCONTRAVAM-SE EQUIPE LOCAL SENTIDO FAIXA POLÍCIA POLICIAL POLICIAIS POLICIAMENTO PERÍCIA PERITO DELEGADO DELEGACIA PLANTÃO OCORRÊNCIA OCORRÊNCIAS BOLETIM AUTUAÇÃO AUTUADO AUTUADA INFRAÇÃO DOCUMENTO DOCUMENTOS DOCUMENTAÇÃO LICENCIAMENTO HABILITAÇÃO HABILITADO LIBERADO LIBERADA LIBERADOS REMOVIDO REMOVIDA REMOVIDOS PROPRIETÁRIO PROPRIETÁRIA RESPONSÁVEL RESPONSÁVEIS PRÓPRIO PRÓPRIA PRÓXIMO PRÓXIMA PRÓXIMOS PERTENCES PESSOAIS HOSPITAL MÉDICO MÉDICA AMBULÂNCIA SOCORRIDO SOCORRIDA FERIMENTO FERIMENTOS LESÃO LESÕES ESCORIAÇÕES CONSTATADO CONSTATADA CONSTATADOS REALIZADO REALIZADA PREJUDICADO QUILÔMETRO QUILÔMETROS PEDÁGIO CABINE CÂMERA CÂMERAS NÚMERO NÚMEROS HORÁRIO MUNICÍPIO MECÂNICO MECÂNICA ELÉTRICO ELÉTRICA HIDRÁULICO TÉCNICO TÉCNICA PÚBLICO PÚBLICA VEÍCULAR CRIANÇA CRIANÇAS SEGURANÇA PNEUMÁTICO PNEUMÁTICOS SEMIRREBOQUE COMBUSTÍVEL POSSÍVEL NECESSÁRIO NECESSÁRIA PATRIMÔNIO ÁRVORE ÁRVORES ESTÁTICO ALCOÓLICA EMBRIAGUEZ FAMÍLIA CÔNJUGE FUNCIONÁRIA MATÉRIA PÁTIO VESTÍGIO VESTÍGIOS".split(" ").filter(x=>x!=="VEÍCULAR");
+const semAc=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const VMAP=new Map(VOCAB.map(v=>[semAc(v),v]));
+// mesma palavra com uma letra a mais, a menos ou duas trocadas de lugar (início e fim iguais)
+function quase(a,b){
+  if(a[0]!==b[0]||a.slice(-2)!==b.slice(-2)||Math.abs(a.length-b.length)>1)return false;
+  let i=0;while(i<a.length&&a[i]===b[i])i++;
+  if(a.length===b.length)return a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2);
+  const [m,n]=a.length>b.length?[a,b]:[b,a];return m.slice(i+1)===n.slice(i);
+}
+const SEM_REGRA=/^(AO|CACAO|VENCIA|CONVENCIA|PERTENCIA)$/;
+const cachePal=new Map();
+function palavra(w){
+  if(cachePal.has(w))return cachePal.get(w);
+  let c=w;const n=semAc(w);
+  if(Object.hasOwn(TROCAS,w))c=TROCAS[w];
+  else if(VMAP.has(n))c=VMAP.get(n);
+  else if(w===n&&!SEM_REGRA.test(w)){
+    c=w.replace(/^(.+)CAO$/,"$1ÇÃO").replace(/^(.+)COES$/,"$1ÇÕES").replace(/^(.+)AO$/,"$1ÃO").replace(/^(.{2,})OES$/,"$1ÕES")
+      .replace(/^(.+)ENCIA(S?)$/,"$1ÊNCIA$2").replace(/^(.+)ANCIA(S?)$/,"$1ÂNCIA$2").replace(/^(.+)AVEL$/,"$1ÁVEL").replace(/^(.+)IVEL$/,"$1ÍVEL")
+      .replace(/^(.{2,})ARIO(S?)$/,"$1ÁRIO$2").replace(/^(.{2,})ORIO(S?)$/,"$1ÓRIO$2");
+  }
+  if(c===w&&!VMAP.has(n)&&n.length>=7)for(const [k,v] of VMAP)if(k.length>=7&&quase(n,k)){c=v;break}
+  cachePal.set(w,c);return c;
+}
+const FRASES=[
+  [/(?<![\p{L}\d])(\p{L}{2,}(?: \p{L}{2,}){0,3}) \1(?![\p{L}\d])/gu,"$1"],
+  [/ {2,}/g," "],[/ +([,.;:])(?=\s|$)/g,"$1"],[/,(?=\p{L})/gu,", "],[/(?<=[\p{L})]),(?=\d)/gu,", "],[/,(?: ?,)+/g,","],
+  [/(?<!\p{L})(OS|DOS|NOS|AOS|PELOS) VEÍCULO(?!\p{L}| \d)/gu,"$1 VEÍCULOS"],
+  [/(?<!\p{L})(OS|DOS|NOS|AOS|PELOS) CONDUTOR(?!\p{L})/gu,"$1 CONDUTORES"],
+  [/(?<!\p{L})AS VÍTIMA(?!\p{L})/gu,"AS VÍTIMAS"],
+  [/(?<!\p{L})OS VEÍCULOS (ENCONTRAVA|ESTAVA|TRANSITAVA|SEGUIA)(?!\p{L})/gu,"OS VEÍCULOS $1M"],
+  [/(?<!\p{L})(NÃO )?OUVE (?=(?:VÍTIMA|DANO|COLISÃO|FERIDO|MARCA|FRENAGEM|TESTEMUNHA|NECESSIDADE)S?(?!\p{L}))/gu,"$1HOUVE "],
+  [/(?<!\p{L})HAVIAM (?=(?:DANOS|MARCAS|VÍTIMAS|VEÍCULOS|FERIDOS|TESTEMUNHAS|DUAS|DOIS|TRÊS)(?!\p{L}))/gu,"HAVIA "],
+  [/(?<!\p{L})DEVIDO A (?=(?:CHUVA|NEBLINA|VELOCIDADE|FALTA|PISTA|COLISÃO|FALHA|FUMAÇA|SITUAÇÃO)(?!\p{L}))/gu,"DEVIDO À "],
+  [/(?<!\p{L})(DEVIDO|JUNTO) (?=(?:O|OS) \p{L})/gu,"$1 A"]
+];
+function revisarTexto(t,ign){
+  const m=[];let x=t.toUpperCase();
+  x=x.replace(/\p{L}+(?:-\p{L}+)*/gu,(w,i,tudo)=>{
+    if(/\d/.test(tudo[i-1]||"")||/\d/.test(tudo[i+w.length]||""))return w; // placas e códigos
+    const c=palavra(w);if(c===w||ign.includes(w))return w;
+    if(!m.some(y=>y[0]===w))m.push([w,c]);return c;
+  });
+  for(const [re,sub] of FRASES)x=x.replace(re,(a,...g)=>{
+    const c=sub.replace(/\$1/g,g[0]??"");
+    if(ign.includes(a))return a;
+    m.push([/\p{L}/u.test(a)&&a.trim().length>1?a:null,c]);return c;
+  });
+  return {x,m};
+}
+// só campos de texto livre: nomes, placas e números ficam de fora
+function camposLivres(){
+  if(S.mt)return camposModelo(S.mt).filter(c=>c.t==="area").map(c=>["m."+c.k,c.l]).filter(([p])=>String(get(p)||"").trim());
+  const l=[["b.sit","Situação do local"],["b.din","Dinâmica"]];
+  if(S.b.fren)l.push(["b.frenTx","Frenagem"]);
+  if(/^APR/.test(S.b.dp||""))l.push(["b.dpP","Providências do delegado"]);
+  if(S.b.dano)l.push(["b.danoQ","Danos ao patrimônio"]);
+  S.v.forEach((_,i)=>[["carga","carga"],["obj","objetos"],["ait","autuações"],["lib","liberação"]].forEach(([k,n])=>l.push([`v.${i}.${k}`,`Veículo ${i+1}: ${n}`])));
+  return l.filter(([p])=>String(get(p)||"").trim());
+}
+const revisar=ign=>camposLivres().map(([p,rot])=>({p,rot,...revisarTexto(String(get(p)),ign)})).filter(c=>c.m.length);
+const ignorados=()=>S.b._ign||[];
+function abrirPt(){
+  const L=revisar(ignorados());
+  $("#ptLista").innerHTML=L.map(c=>`<h3 style="margin-top:12px">${esc(c.rot)}</h3>`+c.m.filter(x=>x[0]).map(([a,b])=>{const id="pt"+(abrirPt.n=(abrirPt.n||0)+1);return `<div class="ck"><input type="checkbox" checked id="${id}" data-er="${esc(a)}"><label for="${id}">${esc(a.trim())} → <strong>${esc(b.trim())}</strong></label></div>`}).join("")+(c.m.some(x=>!x[0])?'<p class="tip">Espaços e vírgulas serão ajustados.</p>':"")).join("")||'<p>Nenhum erro encontrado pelo revisor. Leia o texto mesmo assim antes de registrar.</p>';
+  $("#ptOk").hidden=!L.length;$("#dlgPt").showModal();
+}
+function aplicarPt(){
+  const nao=[...document.querySelectorAll("#ptLista input:not(:checked)")].map(e=>e.dataset.er);
+  if(nao.length)S.b._ign=[...new Set([...ignorados(),...nao])];
+  revisar(ignorados()).forEach(c=>{set(c.p,c.x);const e=document.querySelector(`[data-p="${c.p}"]`);if(e)e.value=c.x});
+  $("#dlgPt").close();atualizar();salvar();aviso("Correções aplicadas.");
+}
+
+/* ========= SUGESTÕES APRENDIDAS =========
+   Só guarda rodovia, município, hospital, unidade de socorro e delegado. */
+const NOMES={rod:"Rodovias",mun:"Municípios",hosp:"Hospitais",uni:"Unidades de socorro",dpD:"Delegados"};
+const aprendido=()=>({rod:[],mun:[],hosp:[],uni:[],dpD:[],...ler("bo_aprendido")});
+const limpo=v=>String(v||"").trim().replace(/[.\s]+$/,"").toUpperCase();
+function aprender(){
+  if(S.mt)return;
+  const A=aprendido(),b=S.b,ad=(k,v)=>{v=limpo(v);if(v&&!v.includes("___"))A[k]=[v,...A[k].filter(x=>x!==v)].slice(0,40)};
+  if(limpo(b.sp)&&limpo(b.rod))ad("rod",limpo(b.sp)+" | "+limpo(b.rod));
+  ad("mun",b.mun);if(b.dp&&b.dp[0]!=="N"){ad("mun",b.dpM);ad("dpD",b.dpD)}
+  if(b.vitima&&b.vitima!=="SEM VÍTIMA")S.vit.forEach(v=>{if(v.st==="SOCORRIDA"){ad("hosp",v.hosp);ad("uni",v.uni)}});
+  gravar("bo_aprendido",A);sugestoes();
+}
+function nomesRod(sp){
+  const ap=aprendido().rod.map(x=>x.split(" | ")).filter(x=>x[0]===sp).map(x=>x[1]);
+  return [...new Set([...ap,...(RODOVIAS[sp]||[])])];
+}
+function sugestoes(){
+  const A=aprendido(),sp=limpo(S.b.sp),dl=(id,l)=>`<datalist id="dl-${id}">${[...new Set(l)].map(x=>`<option value="${esc(x)}"></option>`).join("")}</datalist>`;
+  $("#dls").innerHTML=dl("sp",[...A.rod.map(x=>x.split(" | ")[0]),...Object.keys(RODOVIAS)])+dl("rod",nomesRod(sp))+dl("mun",[...A.mun,...MUNICIPIOS])+dl("hosp",A.hosp)+dl("uni",A.uni)+dl("dpD",A.dpD);
+}
+function completarRodovia(fim){
+  const m=/^\s*(?:SP)?[\s-]*(\d{2,3})\s*$/i.exec(S.b.sp||"");
+  if(m&&(fim||m[1].length===3)){S.b.sp="SP-"+m[1].padStart(3,"0");$('[data-p="b.sp"]').value=S.b.sp}
+  const n=nomesRod(limpo(S.b.sp)),auto=S.b._auto||"";
+  if(!S.b.rod||S.b.rod===auto){S.b.rod=S.b._auto=n.length===1?n[0]:"";$('[data-p="b.rod"]').value=S.b.rod}
+  sugestoes();
+}
+
+/* ========= TELA ========= */
+let R;
+function atualizar(){
+  conds.forEach(c=>{const e=document.getElementById(c.id);if(e)e.hidden=!c.fn()});
+  R=gerar();R.avisos.push(...conferir());
+  $("#out").innerHTML=esc(R.texto).replace(/\[FALTA: [^\]]*\]|_{3,}/g,"<mark>$&</mark>");
+  $("#pend").innerHTML=R.avisos.map(a=>`<p><mark>${esc(a)}</mark></p>`).join("")+(R.falta.length
+    ?`<p class="tip">Faltam ${R.falta.length}. Toque para ir ao campo:</p><div class="chips">${R.falta.slice(0,12).map(x=>`<button type="button" data-ir="${x.p}">${esc(x.rot)}</button>`).join("")}</div>`
+    :`<p class="tip">Todos os campos preenchidos. Revise antes de registrar.</p>`);
+  R.pt=revisar(ignorados()).reduce((n,c)=>n+c.m.length,0);
+  $("#btPt").textContent="Revisar português"+(R.pt?` (${R.pt})`:"");
+  $("#ver").textContent=R.falta.length?`Ver texto (${R.falta.length})`:"Ver texto";
+ }
+let tt;
+function aviso(m){const t=$("#toast");(document.querySelector("dialog[open]")||document.body).append(t);t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3000)}
+
+$("#form").addEventListener("input",e=>{
+  const p=e.target.dataset.p;if(!p)return;
+  set(p,e.target.type==="checkbox"?e.target.checked:e.target.value);
+  if(p==="b.sp")completarRodovia(false);
+  if(p.startsWith("eq."))gravar("bo_equipe",S.eq);
+  atualizar();salvar();
+});
+$("#form").addEventListener("change",e=>{if(e.target.id==="tipo"){usarModelo(e.target.value);return}if(e.target.dataset.p==="b.sp"){completarRodovia(true);atualizar();salvar()}});
+document.addEventListener("click",e=>{
+  const d=e.target.closest("button")?.dataset;if(!d)return;
+  if(d.chip){
+    const el=document.querySelector(`[data-p="${d.chip}"]`),at=el.value.trim().replace(/[.,;]+$/,"");
+    el.value=at?(el.tagName==="TEXTAREA"?at+". "+d.tx:d.tx):d.tx;
+    set(d.chip,el.value);atualizar();salvar();
+    const i=el.value.indexOf("___");if(i>=0){el.focus();el.setSelectionRange(i,i+3)}
+  }else if(d.add){S[d.add].push({});montar();salvar()}
+  else if(d.del){
+    const [r,i]=d.del.split("."),cheio=Object.values(S[r][i]).some(Boolean);
+    if(!cheio||confirm("Remover este item e o que foi preenchido nele?")){S[r].splice(+i,1);montar();salvar()}
+  }else if(d.ir){const el=document.querySelector(`[data-p="${d.ir}"]`);if(el){el.scrollIntoView({block:"center"});el.focus({preventScroll:true})}}
+  else if(e.target.closest("#abreMod")){telaModelos();$("#dlgMod").showModal()}
+  else if(d.edmod){telaModelos(d.edmod);$("#modNome").focus()}
+  else if(d.delmod){if(confirm("Apagar este modelo? Os BOs já feitos com ele continuam salvos.")){gravar("bo_modelos",modelos().filter(x=>x.id!==d.delmod));montar();telaModelos()}}
+  else if(d.svfr){const [k,p]=d.svfr.split("|");salvarFrase(k,p)}
+  else if(d.delfr){const [k,i]=d.delfr.split("|"),F=frases();if(confirm("Apagar esta frase?")){F[k].splice(+i,1);gravar("bo_frases",F);montar()}}
+  else if(d.resumo)abrirResumo()
+  else if(d.pt){if($("#dlgConf").open)$("#dlgConf").close();abrirPt()}
+  else if(d.fecha)document.getElementById(d.fecha).close();
+  else if(d.abre){abrir(d.abre);montar();sugestoes();$("#erro").hidden=true;$("#dlgBOs").close();scrollTo(0,0)}
+  else if(d.apaga){if(confirm("Apagar este BO? Não dá para desfazer.")){apagar("bo:"+d.apaga);if(d.apaga===ID){abrir();montar();sugestoes()}painel()}}
+  else if(d.esq){const [k,...v]=d.esq.split("|"),A=aprendido(),x=v.join("|");A[k]=A[k].filter(y=>y!==x);gravar("bo_aprendido",A);sugestoes();painel()}
+});
+function painel(){
+  const L=listaBOs(),d=dias(),A=aprendido();
+  $("#lista").innerHTML=L.map(x=>{
+    const b=x.b,falta=Math.max(1,Math.ceil(d-(Date.now()-x.at)/DIA));
+    const tit=x.mt?x.mn:[limpo(b.sp)||"Rodovia não informada",b.km&&"KM "+limpo(b.km),limpo(b.mun)].filter(Boolean).join(", ");
+    return `<div class="bo"><div><strong>${esc(tit)}</strong><small>${x.id===ID?"Aberto agora. ":""}${!x.mt&&b.tipo?esc(b.tipo)+". ":""}Alterado em ${new Date(x.at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}.${d?` Será apagado em ${falta} dia${falta>1?"s":""}.`:""}</small></div>${x.id===ID?"":`<button type="button" data-abre="${x.id}">Abrir</button>`}<button type="button" data-apaga="${x.id}">Apagar</button></div>`;
+  }).join("")||'<p class="tip">Nenhum BO salvo ainda. Ao preencher o primeiro campo, ele aparece aqui.</p>';
+  $("#dias").value=String(d);
+  const g=Object.keys(NOMES).filter(k=>A[k].length);
+  $("#apr").innerHTML=g.length?`<h3 style="margin-top:16px">Sugestões aprendidas</h3><p class="tip">Toque para remover uma sugestão errada.</p>`+g.map(k=>`<p class="tip">${NOMES[k]}</p><div class="chips">${A[k].map(x=>`<button type="button" data-esq="${esc(k+"|"+x)}" aria-label="Remover ${esc(x)}">${esc(x.replace(" | ",": "))} ✕</button>`).join("")}</div>`).join(""):"";
+}
+$("#meus").onclick=()=>{painel();$("#dlgBOs").showModal()};
+$("#dias").onchange=e=>{
+  const n=+e.target.value,v=n?listaBOs().filter(x=>Date.now()-x.at>n*DIA).length:0;
+  if(v&&!confirm(`Isso apaga agora ${v} BO(s) mais antigos. Continuar?`)){painel();return}
+  const aberto=!!ler("bo:"+ID);
+  gravar("bo_dias",n);limparVelhos();if(aberto&&!ler("bo:"+ID)){abrir();montar()}painel();
+};
+$("#novo").onclick=()=>{const tinha=temDado(S);abrir();montar();sugestoes();scrollTo(0,0);if(tinha)aviso("BO anterior guardado em Meus BOs.")};
+$("#ver").onclick=()=>$("#prev").scrollIntoView();
+/* Antes de copiar, baixar ou compartilhar, mostra o que falta e o que parece errado */
+let depois;
+function usar(fn){
+  const vai=()=>{aprender();return fn()};
+  if(!R.falta.length&&!R.avisos.length&&!R.pt)return vai();
+  depois=vai;
+  $("#conf").innerHTML=(R.pt?`<p>Possíveis erros de português: ${R.pt}.</p><button type="button" data-pt="1">Ver correções</button>`:"")+(R.avisos.length?`<ul>${R.avisos.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`:"")+(R.falta.length?`<p>Faltam ${R.falta.length} campos: ${esc(R.falta.slice(0,6).map(x=>x.rot).join(", "))}${R.falta.length>6?" e outros":""}.</p>`:"");
+  $("#dlgConf").showModal();
+}
+$("#ptOk").onclick=aplicarPt;
+$("#mesmo").onclick=()=>{$("#dlgConf").close();depois()};
+async function copiar(tx=R.texto,dono=document.body){
+  let ok=true;
+  try{await navigator.clipboard.writeText(tx)}
+  catch{const a=document.createElement("textarea");a.value=tx;dono.append(a);a.select();ok=document.execCommand("copy");a.remove()}
+  aviso(ok?"Texto copiado.":"Não consegui copiar. Selecione o texto e copie manualmente.");
+}
+function baixar(){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+R.texto],{type:"text/plain"}));
+  a.download="BO.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$("#copy").onclick=()=>usar(()=>copiar());
+$("#resOp").addEventListener("change",resumo);
+$("#resCopia").onclick=async()=>{await copiar($("#resTx").value,$("#dlgRes"));$("#dlgRes").close();aviso($("#toast").textContent)};
+if(navigator.share)$("#resShare").onclick=()=>navigator.share({text:$("#resTx").value}).catch(()=>{});else $("#resShare").hidden=true;
+$("#modTexto").addEventListener("input",previa);
+$("#modAchar").onclick=()=>{$("#modTexto").value=acharLacunas($("#modTexto").value);previa()};
+$("#modSalvar").onclick=salvarModelo;
+$("#txt").onclick=()=>usar(baixar);
+if(navigator.share)$("#share").onclick=()=>usar(()=>navigator.share({text:R.texto}).catch(()=>{}));else $("#share").hidden=true;
+
+/* ========= APLICATIVO / SEM INTERNET ========= */
+let pi;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();pi=e;$("#inst").hidden=false});
+addEventListener("appinstalled",()=>$("#inst").hidden=true);
+$("#inst").onclick=()=>{pi?.prompt();$("#inst").hidden=true};
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+sugestoes();
+montar();
+</script>
 </body>
 </html>
