@@ -109,7 +109,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="dlgQr" aria-labelledby="tQr">
   <h2 id="tQr">Passar para outro celular</h2>
   <label for="qrModo">Como o outro celular vai ler</label>
-  <select id="qrModo"><option value="link">Abrir na página, com botão Copiar</option><option value="texto">Só o texto, em partes</option></select>
+  <select id="qrModo"><option value="texto">Texto direto, sem abrir site</option><option value="link">Abrir pelo site, código único</option></select>
+  <div id="qrTamW" style="margin-top:8px"><label for="qrTam">Tamanho dos códigos</label><select id="qrTam"><option value="1400">Menos partes</option><option value="850">Normal</option><option value="400">Mais fáceis de ler</option></select></div>
   <p class="tip" id="qrTip"></p>
   <canvas id="qrTela" role="img" aria-label="QR Code do boletim"></canvas>
   <div class="acts" id="qrNav" style="align-items:center;justify-content:center"><button type="button" id="qrAnt">Anterior</button><span id="qrN" role="status"></span><button type="button" id="qrProx">Próximo</button></div>
@@ -484,10 +485,14 @@ async function linkBO(){
   if(window.CompressionStream)try{u=await passar(u,new CompressionStream("deflate-raw"));z="1"}catch{}
   return [location.origin+location.pathname.replace(/index\.html$/,"")+"#",`BO${z}${b32(u)}`];
 }
-function partesTexto(t,max=600){
+function partesTexto(t,max=850){
   const E=new TextEncoder(),tam=x=>E.encode(x).length,o=[];let a="";
   for(const w of t.match(/\s*\S+/g)||[]){
-    if(a&&tam(a+w)>max){o.push(a);a=""}
+    if(a&&tam(a+w)>max){
+      // corta entre um item e outro quando dá, para facilitar colar
+      const c=a.lastIndexOf("\n\n");
+      if(c>a.length*.55){o.push(a.slice(0,c));a=a.slice(c)}else{o.push(a);a=""}
+    }
     a+=w;
     while(tam(a)>max){o.push(a.slice(0,250));a=a.slice(250)}
   }
@@ -504,14 +509,15 @@ async function qrMontar(){
     }else{$("#qrModo").value="texto";dica="O código único só funciona com a página publicada na internet. "}
   }
   if($("#qrModo").value==="link")dica="Aponte a câmera do outro celular e toque no link. A página abre com o texto pronto para copiar.";
-  else{qrP=partesTexto(R.texto).map(x=>qrCode([{t:"b",bytes:enc.encode(x)}]));dica+="Leia uma parte por vez, copie e cole na ordem. Se a câmera só oferecer pesquisar, use um leitor de QR Code que mostre o texto."}
+  else{qrP=partesTexto(R.texto,+$("#qrTam").value).map(x=>qrCode([{t:"b",bytes:enc.encode(x)}]));dica+="Leia uma parte por vez, copie e cole na ordem. Confira a emenda entre uma parte e outra."}
+  $("#qrTamW").hidden=$("#qrModo").value==="link";
   $("#qrTip").textContent=dica;qrI=0;qrVer();
 }
 function qrVer(){
   qrDesenhar(qrP[qrI]);$("#qrNav").hidden=qrP.length<2;$("#qrN").textContent=`Parte ${qrI+1} de ${qrP.length}`;
   $("#qrAnt").disabled=!qrI;$("#qrProx").disabled=qrI===qrP.length-1;
 }
-async function abrirQr(){$("#qrModo").value="link";await qrMontar();$("#dlgQr").showModal()}
+async function abrirQr(){const g=ler("bo_qr")||{};$("#qrModo").value=g.modo==="link"?"link":"texto";$("#qrTam").value=["1400","850","400"].includes(g.tam)?g.tam:"850";await qrMontar();$("#dlgQr").showModal()}
 
 let recebido=null;
 async function receber(){
@@ -906,7 +912,7 @@ $("#modGera").onclick=()=>{
 $("#bkSalva").onclick=salvarBackup;
 $("#bkAbre").onclick=()=>$("#bkArq").click();
 $("#bkArq").onchange=async e=>{const a=e.target.files[0];if(a)await abrirBackup(a);e.target.value=""};
-$("#qrModo").onchange=qrMontar;
+$("#qrModo").onchange=$("#qrTam").onchange=()=>{gravar("bo_qr",{modo:$("#qrModo").value,tam:$("#qrTam").value});qrMontar()};
 $("#qrAnt").onclick=()=>{qrI--;qrVer()};
 $("#qrProx").onclick=()=>{qrI++;qrVer()};
 $("#dlgQr").addEventListener("close",()=>{qrP=[];$("#qrTela").width=1});
